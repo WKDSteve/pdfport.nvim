@@ -1,9 +1,7 @@
 # Features
 
-A PDF is the one file type an editor has no answer for: opening it shows
-binary, and every workaround is a different external tool with a different
-command line. This plugin makes that one question — "what do I want to do with
-this PDF?" — and drives whichever tool can answer it.
+Neovim opens a PDF as binary. This plugin reads, renders, creates and merges
+PDFs by driving external tools, and picks the tool for each job.
 
 | Area | Does |
 | --- | --- |

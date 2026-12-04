@@ -1,11 +1,8 @@
 # Workflow — getting real use out of pdfport.nvim day to day
 
 Every feature here is documented on its own elsewhere (`docs/FEATURES/`).
-This is the different question: once eight backends, nine producers, four
-renderers and a resolver/dispatcher/composer core all exist, *how do they
-actually combine* into something worth reaching for regularly, rather than
-a pile of independently-correct pieces you have to re-derive the interplay
-of every time.
+This page shows how the eight backends, nine producers, four renderers and
+the resolver/dispatcher/composer core work together in daily use.
 
 ## Reading a PDF: picking a mode for the context you're in
 
