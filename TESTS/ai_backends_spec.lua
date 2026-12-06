@@ -201,7 +201,7 @@ return function(H)
     H.eq(req.provider, "gemini", "the request names the gemini provider")
     H.eq(req.model, "gemini-2.5-flash", "with pdfport's own default model")
     H.eq(req.api_key, "from-config", "opts.gemini_api_key is carried per request")
-    -- The whole point of this backend existing rather than a rasterizing
+    -- The point of this backend existing rather than a rasterizing
     -- one: gemini is the only provider besides claude that ai.nvim can send
     -- a document to, so the PDF goes whole and no page is ever rendered.
     H.eq(#req.attachments, 1, "the PDF travels as one attachment")

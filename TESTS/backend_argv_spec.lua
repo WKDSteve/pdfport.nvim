@@ -383,7 +383,7 @@ return function(H)
     local got = extract(backend, "/docs/report.pdf", {})
     H.eq(got.status, "error", "a clean exit that produced no .md is an error")
     H.match(got.error, "no %.md file", "saying so")
-    -- The "Present:" listing is the whole point of the 8.3 realpath dance
+    -- The "Present:" listing is the point of the 8.3 realpath dance
     -- above it: an empty one on a non-empty directory was the original bug.
     H.match(got.error, "leftover%.txt", "and listing what the directory did contain")
   end)
