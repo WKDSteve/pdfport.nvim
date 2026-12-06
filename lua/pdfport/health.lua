@@ -115,7 +115,7 @@ local function check_backends()
   --
   -- Not in `docs/install.json`, and that is not an oversight: `marker-pdf` is
   -- a pip package with no OS-package-manager entry anywhere, so a spec entry
-  -- would need a `pkg` map it cannot honestly fill and `:Lib deps install`
+  -- would need a `pkg` map it cannot fill and `:Lib deps install`
   -- would compose a command that fails. Same line the spec already draws
   -- around pdfplumber and docling, which are probed here and declared
   -- nowhere for the same reason.
