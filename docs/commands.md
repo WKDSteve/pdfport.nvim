@@ -177,7 +177,7 @@ section is an inventory and not a summary of the first.
 `marker_single` and the Python modules `pdfplumber` / `docling` are checked in
 the capability sections and appear in **no** `docs/install.json` entry. That is
 a boundary, not an oversight: all three come from `pip` and no OS package
-manager ships them, so a spec entry would need a `pkg` map it cannot honestly
+manager ships them, so a spec entry would need a `pkg` map it cannot correctly
 fill — and `:Lib deps install` would compose a command that fails. Their
 install commands live in [`configuration.md`](configuration.md#backends)
 instead.
