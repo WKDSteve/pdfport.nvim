@@ -27,8 +27,8 @@ return {
       note = "chafa was started after the page was rasterized",
     },
     {
-      -- joined: the Windows stand-in splits `--size=WxH` at the `=` (testing.nvim, a known limit)
-      expect = [[table.concat(_G.sheet.calls("chafa")[1].argv, " "):find("^%-%-size[= ]%d+x%d+ .+%.png$") ~= nil]],
+      -- argv as chafa got it: `--size=WxH` is one argument, the PNG of the page the last
+      expect = [[(function() local a = _G.sheet.calls("chafa")[1].argv; return a[1]:find("^%-%-size=%d+x%d+$") ~= nil and a[#a]:find("%.png$") ~= nil end)()]],
       note = "with a size from the editor and the PNG of the page",
     },
     {
