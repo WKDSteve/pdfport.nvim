@@ -7,10 +7,10 @@
 -- it settles EXACTLY once on every path — a double-settle would inflate the
 -- count, a missing one would hang the summary forever.
 --
--- Runs LAST in run.lua: it calls setup() and performs real opens, which pulls
--- producer/backend modules into package.loaded. registry_spec and
--- producer_spec assert those are not loaded yet, so this has to come after
--- both -- placed earlier, it breaks producer_spec.
+-- It calls setup() and performs real opens, which pulls producer/backend
+-- modules into package.loaded. registry_spec and producer_spec assert those
+-- are not loaded yet, so this file needs an editor of its own
+-- (isolated = "file" in .testing.lua).
 
 return function(H)
   local pdfport = require("pdfport")

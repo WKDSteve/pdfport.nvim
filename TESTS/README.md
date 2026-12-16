@@ -21,10 +21,9 @@ A missing dependency is a loud error naming all four places that were searched.
 A successful run ends with `PDFPORT_TESTS_OK` (never printed for a filtered run).
 CI runs `scripts/test.sh` on Linux, Windows and macOS.
 
-`run.lua` is no longer the runner. testing.nvim reads it only as the **order
-hint** (the spec list, see "Ordering") and for the sentinel name; do not delete
-it. Under `isolated = "file"` the order does not matter; list a new `h` spec
-there anyway, so the standalone one-process loop of `run.lua` keeps running it.
+The specs are discovered by their `_spec.lua` suffix and run in discovery order
+(sorted by path), each file in an editor of its own (`isolated = "file"`, see
+"Ordering").
 
 The `h` specs need no checkout besides `testing.nvim` (the runner) and `lib.nvim`.
 `ui.nvim`, `ai.nvim`, telescope, fzf-lua, neo-tree, nvim-tree and oil are all
@@ -86,33 +85,31 @@ or produces a PDF.
 | `integrations_spec.lua` | each tree's path resolver (neo-tree node id, nvim-tree absolute path, netrw's string-built path incl. separators, oil's dir+entry), `open_current`, each `setup()`'s autocmd, neo-tree's commands and its per-mode mappings table, `telescope.filetype_hook`, fzf's `preview_fn`, and — via a faked `telescope.previewers` — `telescope.previewer()`'s own `define_preview` (title, path resolution, and its copy of bug 3) |
 | `public_api_spec.lua` | `require("pdfport")` itself: the argument guards, `config()`'s deep copy, `render_page`/`can_render_page_crop`, **the `github_stats.nvim` contract** (`can_create("markdown") == true`, then `create{text,from,output,on_conflict,__callback}`), `merge()`'s pinned `from = "pdf"`, the default notifications, and `setup()`'s wiring |
 | `health_spec.lua` | `:checkhealth pdfport` against a chosen tool set: every section, a fully equipped machine (no errors), a bare one (warnings, not errors), and the in-between cases — pandoc without an engine, the curl gate in front of the API keys, ai.nvim present/absent, and that the report ends by handing the `PdfPort` verb to the composer's route check (stubbed, so the file needs no registered verb) |
-| `open_done_spec.lua` | `pdfport.open`'s `on_done` signal settles exactly once on every path (runs last — it calls `setup()` and performs real opens) |
+| `open_done_spec.lua` | `pdfport.open`'s `on_done` signal settles exactly once on every path (it calls `setup()` and performs real opens, so it needs an editor of its own) |
 
 ## Ordering
 
-`run.lua`'s spec order is deliberate, in two halves. It only matters when the
-files share one editor (`scripts/test.sh --isolated none`, where the state
-guard then flags what several specs leave behind, or the legacy `run.lua`):
-`.testing.lua` sets `isolated = "file"`, where every spec file runs
-in an editor of its own, and every spec builds the state it asserts on (e.g.
-`health_spec` stubs both the registry and the composer's route check instead of
-relying on an earlier file having called `setup()`), so a single file can be
-run alone with `--file`.
+The suite relies on `isolated = "file"` (set in `.testing.lua`): every spec file
+runs in an editor of its own, and every spec builds the state it asserts on
+(e.g. `health_spec` stubs both the registry and the composer's route check
+instead of relying on an earlier file having called `setup()`), so a single
+file can be run alone with `--file`, and the order of the files does not matter.
 
+Sharing one editor (`scripts/test.sh --isolated none`) is not supported:
 `registry_spec` and `producer_spec` assert that the built-in backend/producer
 modules are **not** yet in `package.loaded` (that is the lazy-proxy contract),
-so everything that requires one has to run after them: `ai_backends_spec`,
-`smoke_spec`, all eleven specs listed after it, and `open_done_spec`.
+and in discovery order (sorted by path) `ai_backends_spec`, which requires them,
+runs before both.
 
-Those eleven also assume `setup()` has run at least once. Each one that
-changes global state — the config singleton, the resolver/dispatcher/composer
-configs, the registered verb — calls `require("pdfport").setup({})` again on
-its way out, so the next spec starts from the defaults.
+Specs that change global state (the config singleton, the
+resolver/dispatcher/composer configs, the registered verb) call
+`require("pdfport").setup({})` again on their way out, so they leave the
+defaults behind.
 
 ## Adding a spec
 
-Create `TESTS/<name>_spec.lua` returning `function(H) ... end`, then add its
-filename to the `specs` list in `run.lua` (testing.nvim runs unlisted specs last). Use `H.eq`/`H.ok`/`H.falsy`/
+Create `TESTS/<name>_spec.lua` returning `function(H) ... end`; testing.nvim
+discovers it by its suffix. Use `H.eq`/`H.ok`/`H.falsy`/
 `H.match`/`H.eq_list` for assertions.
 
 For anything that would otherwise touch an external tool:
