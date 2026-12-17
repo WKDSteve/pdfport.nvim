@@ -3,6 +3,8 @@
 -- `sheet:<id>`, the name `testing sheets report` finds the result by. A sheet whose real plugin is not
 -- installed prints `n/a  <reason>` (a reported skip), it is never a green run.
 -- @cache-inputs TESTS/sheets/ TESTS/support/ TESTS/__snapshots__/
+-- Each case starts the whole plugin (and poppler): more than the default case limit of 10 s on a busy machine.
+-- @timeout case=120000 file=900000
 ---@diagnostic disable: undefined-global
 -- luacheck: read globals describe it
 
