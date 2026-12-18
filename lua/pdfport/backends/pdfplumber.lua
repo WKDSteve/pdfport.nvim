@@ -135,7 +135,8 @@ with pdfplumber.open(path) as pdf:
         format = "plain",
         backend = "pdfplumber",
         pages_processed = nil,
-        error = string.format("pdfplumber exited %d: %s", spawn_result.code, spawn_result.stderr),
+        error = platform.note_python_failure("pdfplumber", spawn_result.stderr)
+          or string.format("pdfplumber exited %d: %s", spawn_result.code, spawn_result.stderr),
       }
     end
     if type(opts.__callback) == "function" then opts.__callback(result) end

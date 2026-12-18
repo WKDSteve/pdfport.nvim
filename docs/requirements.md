@@ -32,3 +32,14 @@ popup shows this once, the first time `setup()` runs after installing — turn i
 off in this plugin's own spec with
 `require("pdfport").setup({ deps_popup = false })`, or globally with
 `vim.g.lib_nvim_deps_disable_first_run = true`.
+
+## Python module probe cache
+
+Whether `pdfplumber` / `docling` import is asked of the interpreter in the
+background once per session. A positive answer is also remembered in
+`stdpath("cache")/pdfport-pymod.json` for 7 days, keyed by the resolved
+interpreter, its modification time and the modification time of the folder the
+module lives in (so `pip install`/`uninstall` and a changed interpreter or venv
+are noticed). A negative answer is never stored, so a freshly installed module
+is found at once; a remembered module that has vanished is dropped when its
+backend fails, with a message saying so. Deleting the file is always safe.

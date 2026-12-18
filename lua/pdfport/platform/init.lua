@@ -71,20 +71,151 @@ local _probe_generation = 0
 ---@type table<string, fun(ok: boolean)[]>
 local _probe_waiting = {}
 
+-- Persistent memory of positive probe results (survives restarts). Only a module
+-- that WAS importable is stored, so a freshly installed module is found at once.
+-- An entry is valid while the interpreter (resolved path + mtime), the mtime of the
+-- module's parent directory (site-packages: changes on pip install/uninstall) and
+-- a TTL all still match.
+local DISK_TTL_S = 7 * 24 * 3600
+
+---@type string|nil  # overrides stdpath("cache") (specs redirect it; never write the real one)
+M._cache_dir = nil
+
+---@return string
+local function disk_file()
+  return (M._cache_dir or vim.fn.stdpath("cache")) .. "/pdfport-pymod.json"
+end
+
+---@return table<string, table>
+local function disk_read()
+  local f = io.open(disk_file(), "rb")
+  if not f then return {} end
+  local raw = f:read("a")
+  f:close()
+  local ok, data = pcall(vim.json.decode, raw)
+  return (ok and type(data) == "table") and data or {}
+end
+
+---@param data table<string, table>
+local function disk_write(data)
+  local file = disk_file()
+  pcall(vim.fn.mkdir, vim.fn.fnamemodify(file, ":h"), "p")
+  local f = io.open(file, "wb")
+  if not f then return end
+  f:write(vim.json.encode(data))
+  f:close()
+end
+
+---@param p string
+---@return integer|nil
+local function mtime_of(p)
+  local st = vim.uv.fs_stat(p)
+  return st and st.mtime.sec or nil
+end
+
+---@return string|nil exe, integer|nil mtime
+local function interpreter_identity()
+  local py = M.python()
+  if not py then return nil end
+  local full = vim.fn.exepath(py)
+  if full == "" then return nil end
+  full = vim.uv.fs_realpath(full) or full
+  local mt = mtime_of(full)
+  if not mt then return nil end
+  return full, mt
+end
+
+---@param module string
+---@param site string|nil  # parent directory of the module (from the probe)
+local function disk_remember(module, site)
+  local exe, mt = interpreter_identity()
+  local site_mt = site and mtime_of(site)
+  if not exe or not site_mt then return end
+  local data = disk_read()
+  data[module] = { exe = exe, exe_mtime = mt, site = site, site_mtime = site_mt, at = os.time() }
+  disk_write(data)
+end
+
+---@param module string
+---@return boolean
+local function disk_known(module)
+  local entry = disk_read()[module]
+  if type(entry) ~= "table" then return false end
+  local exe, mt = interpreter_identity()
+  local valid = exe ~= nil
+    and entry.exe == exe
+    and entry.exe_mtime == mt
+    and type(entry.site) == "string"
+    and mtime_of(entry.site) == entry.site_mtime
+    and type(entry.at) == "number"
+    and os.time() - entry.at < DISK_TTL_S
+  if not valid then
+    M.forget_python_module(module)
+    return false
+  end
+  return true
+end
+
+--- Drop a module from the in-memory and the persistent cache (e.g. a remembered
+--- module turned out to be gone).
+---@param module string
+function M.forget_python_module(module)
+  _exe_cache["pymod:" .. module] = nil
+  local data = disk_read()
+  if data[module] ~= nil then
+    data[module] = nil
+    disk_write(data)
+  end
+end
+
+--- Call with a backend's failed-run stderr: when it says the module is missing,
+--- the remembered hit is dropped and a clear message is returned.
+---@param module string
+---@param stderr string|nil
+---@return string|nil
+function M.note_python_failure(module, stderr)
+  if type(stderr) ~= "string" then return nil end
+  if
+    not (stderr:find("ModuleNotFoundError", 1, true) or stderr:find("No module named", 1, true))
+  then
+    return nil
+  end
+  M.forget_python_module(module)
+  return ("Python module `%s` is no longer installed; the remembered result was dropped (reinstall it, e.g. `pip install %s`)"):format(
+    module,
+    module
+  )
+end
+
+--- Probe script: argv[1] is the module. Prints the module's parent directory.
+local PROBE_CODE = "import importlib.util,os,sys;m=sys.argv[1];s=importlib.util.find_spec(m);"
+  .. "__import__(m);d=os.path.dirname(getattr(s,'origin',None) or '');"
+  .. "print(os.path.dirname(d) if s.submodule_search_locations else d)"
+
 ---@param module string
 ---@return string[]
 local function probe_argv(module)
   return {
     M.python() --[[@as string]],
     "-c",
-    "import " .. module,
+    PROBE_CODE,
+    module,
   }
 end
 
----@param res vim.SystemCompleted|nil
+---@param res {code: integer, stdout: string|nil}|nil
 ---@return boolean  # true once the interpreter exited 0
 local function probe_ok(res)
   return res ~= nil and res.code == 0
+end
+
+--- Record a finished probe: positive results go to disk, nothing else does.
+---@param module string
+---@param res {code: integer, stdout: string|nil}|nil
+local function probe_record(module, res)
+  if res == nil or res.code ~= 0 then return end
+  local site = type(res.stdout) == "string" and vim.trim(res.stdout) or ""
+  pcall(disk_remember, module, site ~= "" and site or nil)
 end
 
 --- Synchronous probe, bounded by PROBE_TIMEOUT_MS. For explicit, user-requested
@@ -99,10 +230,15 @@ function M.has_python_module(module)
     _exe_cache[cache_key] = false
     return false
   end
+  if disk_known(module) then
+    _exe_cache[cache_key] = true
+    return true
+  end
   local ok, res = pcall(function()
     return vim.system(probe_argv(module), { timeout = PROBE_TIMEOUT_MS }):wait()
   end)
   local result = ok and probe_ok(res)
+  if ok then probe_record(module, res) end
   _exe_cache[cache_key] = result
   return result
 end
@@ -112,7 +248,12 @@ end
 ---@param module string
 ---@return boolean|nil
 function M.python_module_cached(module)
-  return _exe_cache["pymod:" .. module]
+  local known = _exe_cache["pymod:" .. module]
+  if known == nil and M.python() and disk_known(module) then
+    _exe_cache["pymod:" .. module] = true
+    return true
+  end
+  return known
 end
 
 --- Probe a module without blocking the editor. The result is cached (a timeout
@@ -156,6 +297,7 @@ function M.probe_python_module(module, on_done)
     { timeout = PROBE_TIMEOUT_MS },
     function(res)
       vim.schedule(function()
+        if generation == _probe_generation then probe_record(module, res) end
         finish(probe_ok(res))
       end)
     end

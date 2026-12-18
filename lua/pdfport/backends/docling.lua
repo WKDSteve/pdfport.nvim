@@ -123,7 +123,8 @@ except Exception as e:
         format = "markdown",
         backend = "docling",
         pages_processed = nil,
-        error = string.format("docling exited %d: %s", spawn_result.code, spawn_result.stderr),
+        error = platform.note_python_failure("docling", spawn_result.stderr)
+          or string.format("docling exited %d: %s", spawn_result.code, spawn_result.stderr),
       }
     end
     if type(opts.__callback) == "function" then opts.__callback(result) end
