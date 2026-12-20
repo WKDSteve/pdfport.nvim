@@ -110,6 +110,7 @@ pdfport.nvim is released under the [MIT License](https://opensource.org/licenses
 **Uses**
 
 - [ai.nvim](https://github.com/WKDSteve/ai.nvim): The Claude and Gemini backends of pdfport.nvim send the PDF through the attachments of ai.nvim (`ai.attachments`). ([picture](assets/graphs/pair/pdfport.nvim--ai.nvim.png))
+- [images.nvim](https://github.com/WKDSteve/images.nvim): The OCR mode of pdfport.nvim uses the OCR of images.nvim (`images.ocr`), which also finds a tesseract that is not on PATH, when it is installed. ([picture](assets/graphs/pair/pdfport.nvim--images.nvim.png))
 - [ui.nvim](https://github.com/WKDSteve/ui.nvim): The mode picker of pdfport.nvim uses the kit of ui.nvim; without it `vim.ui.select` is used. ([picture](assets/graphs/pair/pdfport.nvim--ui.nvim.png))
 - [lib.nvim](https://github.com/WKDSteve/lib.nvim): the shared base of the plugins.
 
