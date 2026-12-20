@@ -32,7 +32,8 @@ local function node_path(state)
 end
 
 ---@internal
----@see pdfport.integrations.netrw, pdfport.integrations.nvim_tree, pdfport.integrations.oil  Same check, duplicated per-tree
+---Same check, duplicated per-tree.
+---@see pdfport.integrations.netrw, pdfport.integrations.nvim_tree, pdfport.integrations.oil
 ---@param path string
 ---@return boolean
 local function is_pdf(path)

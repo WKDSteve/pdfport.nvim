@@ -102,7 +102,8 @@ local function trace_dispatch(path, requested, backend_id, cache, t0, result)
   end)
 end
 
----@see pdfport.core.resolver.resolve  Backend selection happens here before extraction
+---Backend selection happens here before extraction.
+---@see pdfport.core.resolver.resolve
 ---@param opts PdfPort.OpenOpts|PdfPort.InternalExtractOpts
 ---@param callback fun(result: PdfPort.Result): nil
 ---@return nil

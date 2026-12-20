@@ -173,7 +173,8 @@ function M.can_create(kind)
   return (M.resolve(kind)) ~= nil
 end
 
----@see pdfport.core.dispatcher.dispatch  Mirror shape, opposite arrow (something → PDF)
+---Mirror shape, opposite arrow (something → PDF).
+---@see pdfport.core.dispatcher.dispatch
 ---@param opts PdfPort.CreateOpts|table  # inputs/output/from/producer_id/on_conflict + opts.*
 ---@param callback fun(result: PdfPort.CreateResult): nil
 ---@return nil

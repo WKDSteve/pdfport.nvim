@@ -25,7 +25,8 @@ local autocmds = require("pdfport.bindings.autocmds")
 local keymaps = require("pdfport.bindings.keymaps")
 
 ---@internal
----@see pdfport.integrations.netrw, pdfport.integrations.oil  Same-shaped helper, filetype-specific
+---Same-shaped helper, filetype-specific.
+---@see pdfport.integrations.netrw, pdfport.integrations.oil
 ---@return string|nil
 local function current_node_path()
   local ok, api = pcall(require, "nvim-tree.api")
