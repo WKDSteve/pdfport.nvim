@@ -98,8 +98,9 @@ file can be run alone with `--file`, and the order of the files does not matter.
 Sharing one editor (`scripts/test.sh --isolated none`) is not supported:
 `registry_spec` and `producer_spec` assert that the built-in backend/producer
 modules are **not** yet in `package.loaded` (that is the lazy-proxy contract),
-and in discovery order (sorted by path) `ai_backends_spec`, which requires them,
-runs before both.
+and in discovery order (sorted by path) specs that run before both have loaded
+them by then: `bindings_spec` the backends, `health_spec` the producers.
+(`ai_backends_spec` unloads its three backends again.)
 
 Specs that change global state (the config singleton, the
 resolver/dispatcher/composer configs, the registered verb) call
