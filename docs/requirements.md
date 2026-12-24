@@ -4,7 +4,7 @@
 
 | | |
 | --- | --- |
-| Neovim | **0.9+** |
+| Neovim | **0.11+** |
 | [lib.nvim](https://github.com/WKDSteve/lib.nvim) | `:PdfPort` is built on its user-command composer |
 | At least one extraction backend | required to read anything — `pdftotext` from poppler is the usual first choice |
 

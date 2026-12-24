@@ -28,7 +28,7 @@ to AI-powered cloud and local backends.
 ==============================================================================
 2. REQUIREMENTS                                  *pdfport-requirements*
 
-- Neovim >= 0.9
+- Neovim >= 0.11
 - lib.nvim (github.com/WKDSteve/lib.nvim) -- required: the :PdfPort
   command is built on lib.nvim.bindings.usercmd.composer
 - At least one extraction backend installed (see |pdfport-backends|)
