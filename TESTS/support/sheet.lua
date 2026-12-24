@@ -186,6 +186,8 @@ function S.stand_ins(programs)
   -- only PATH changes: poppler's fontconfig keeps its font cache below LOCALAPPDATA (an empty one is rebuilt
   -- from every font of the system, which takes minutes)
   vim.env.PATH = fake:path(table.concat(parts, sep))
+  -- lib.nvim remembers per name whether a program was found: an answer from the old PATH would stand
+  require("lib.nvim.cross.executable").clear()
   -- a start with a completed environment (the Python backends) adds the well-known folders of the machine again,
   -- and a real python3 lies in one of them on the hosted Windows runner
   require("lib.nvim.cross.run.env").candidate_dirs = function()
