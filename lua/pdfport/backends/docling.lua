@@ -7,6 +7,7 @@
 
 local platform = require("pdfport.platform")
 local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
+local spawn_env = require("pdfport.util.spawn_env")
 
 --- See the note on `Backend` in `@types/init.lua`: declared as a class so
 --- the methods defined below the literal count as implementing it.
@@ -89,7 +90,8 @@ except Exception as e:
 
   local timeout_ms = opts.timeout_ms or 120000
 
-  spawn_capture({ python, script_file }, { timeout_ms = timeout_ms }, function(spawn_result)
+  local spawn_opts = { timeout_ms = timeout_ms, env = spawn_env.python() }
+  spawn_capture({ python, script_file }, spawn_opts, function(spawn_result)
     vim.fn.delete(script_file)
     local result
     if spawn_result.timed_out then
