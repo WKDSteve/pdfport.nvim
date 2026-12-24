@@ -7,7 +7,7 @@
 
 local platform = require("pdfport.platform")
 local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
-local globbable = require("lib.nvim.fs.globbable")
+local collect_recursive = require("lib.nvim.fs.collect_recursive")
 
 --- See the note on `Backend` in `@types/init.lua`: declared as a class so
 --- the methods defined below the literal count as implementing it.
@@ -36,14 +36,10 @@ function M.extract(path, opts)
   local tmp_dir = vim.fn.tempname()
   vim.fn.mkdir(tmp_dir, "p")
 
-  -- Resolve the short name out before anything globs this directory.
-  -- `tempname()` sits under %TEMP%, which on Windows is the 8.3 form
-  -- (`C:/Users/STEFAN~1/...`) for any profile name over eight characters --
-  -- and `vim.fn.glob` reads its argument as a *pattern*, where `~1` is a
-  -- home-directory reference it cannot resolve. It then returns an empty list
-  -- rather than an error, so the recovery search below found nothing and the
-  -- "Present: ..." line in the failure message listed an empty directory that
-  -- was not empty. Only after mkdir: fs_realpath needs the path to exist.
+  -- The long form of the directory: `tempname()` sits under %TEMP%, which on
+  -- Windows is the 8.3 form (`C:/Users/STEFAN~1/...`) for any profile name
+  -- over eight characters. Only after mkdir: fs_realpath needs the path to
+  -- exist.
   do
     local uv = vim.uv or vim.loop
     -- `type(real) == "string"` rather than a bare truth test: `fs_realpath`
@@ -108,13 +104,15 @@ function M.extract(path, opts)
     local md_path = tmp_dir .. "/" .. stem .. "/" .. stem .. ".md"
 
     if vim.fn.filereadable(md_path) ~= 1 then
-      -- glob reads its argument as a pattern: `[`, `*`, `~` in the path must not be read as one (lib.nvim.fs.globbable)
-      local glob_dir = globbable((tmp_dir:gsub("\\", "/")))
-      local found = vim.fn.glob(glob_dir .. "/**/*.md", false, true)
+      -- listed, not globbed: the directory is a name, never a pattern
+      local all = collect_recursive.collect(tmp_dir)
+      table.sort(all)
+      local found = vim.tbl_filter(function(p)
+        return p:lower():match("%.md$") ~= nil and vim.fn.filereadable(p) == 1
+      end, all)
       if #found > 0 then
         md_path = found[1]
       else
-        local all = vim.fn.glob(glob_dir .. "/**/*", false, true)
         vim.fn.delete(tmp_dir, "rf")
         local result = {
           status = "error",

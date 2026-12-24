@@ -375,6 +375,53 @@ return function(H)
     H.falsy(H.index_of(H.last_argv(rec), "--max_pages"), "no max_pages means no --max_pages flag")
   end)
 
+  -- the temp directory is a name, not a pattern
+  with_backend("pdfport.backends.marker", { marker_single = true }, nil, function(backend, rec)
+    local real_tempname = vim.fn.tempname
+    local base = real_tempname()
+    vim.fn.mkdir(base, "p")
+    local cwd = vim.uv.cwd()
+    vim.cmd.cd({ base, magic = { file = false, bar = false } })
+    local names = {
+      "x`mkdir marker`",
+      "it's $(mkdir marker)",
+      "app [old]",
+      "{a,b}",
+      "$HOME",
+      "50% #1",
+      "with space",
+      "Ünal",
+    }
+    if vim.fn.has("win32") == 0 then
+      vim.list_extend(names, { 'say "hi"', "a*b?", "back\\slash" })
+    end
+    local ok, err = pcall(function()
+      for _, name in ipairs(names) do
+        vim.fn.tempname = function()
+          return base .. "/" .. name
+        end
+        rec.on_call = function(argv)
+          vim.fn.mkdir(argv[3] .. "/build", "p")
+          vim.fn.writefile({ "second" }, argv[3] .. "/build/two.md")
+          vim.fn.writefile({ "first" }, argv[3] .. "/build/one.md")
+        end
+        local got = extract(backend, "/docs/report.pdf", {})
+        H.eq(got.status, "ok", "marker: the output is found below " .. name)
+        H.eq(got.text, "first", "marker: ...the first by name")
+        rec.on_call = function(argv)
+          vim.fn.writefile({ "x" }, argv[3] .. "/leftover.txt")
+        end
+        got = extract(backend, "/docs/report.pdf", {})
+        H.match(got.error, "Present: .*leftover%.txt", "marker: ...and listed when there is no .md")
+      end
+      H.eq(vim.uv.fs_stat(base .. "/marker"), nil, "marker: no name was run as a command")
+    end)
+    vim.fn.tempname = real_tempname
+    vim.cmd.cd({ cwd, magic = { file = false, bar = false } })
+    vim.fn.delete(base, "rf")
+    if not ok then error(err, 0) end
+  end)
+
   with_backend("pdfport.backends.marker", { marker_single = true }, nil, function(backend, rec)
     rec.on_call = function(argv)
       vim.fn.mkdir(argv[3] .. "/sub", "p")
