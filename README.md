@@ -81,6 +81,7 @@ question each page answers.
 - [What you get with the defaults](docs/what-you-get.md) — the full command/API surface at a glance.
 - [All options](docs/configuration.md) — every `setup()` option, and the extraction backend table.
 - [Command reference](docs/commands.md) — every command, its arguments, and the Lua API.
+- [Glossary](docs/GLOSSARY.md) — the words this repository uses.
 - [Bindings cheatsheet](docs/BINDINGS.md) — every keymap, user command and autocommand this plugin registers.
 
 ### The Rest
