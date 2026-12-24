@@ -289,6 +289,24 @@ function M.create(opts, callback)
     return
   end
 
+  -- No producer can read a file while writing it: qpdf and pdftk refuse,
+  -- Ghostscript empties the output (that is, the input) before reading it.
+  local canonical = require("pdfport.util.path").canonical
+  local target = canonical(output)
+  for _, input in ipairs(inputs) do
+    if canonical(input) == target then
+      vim.schedule(function()
+        callback(
+          err_result(
+            string.format("pdfport: output is also an input, refusing to overwrite: %s", output),
+            producer.id
+          )
+        )
+      end)
+      return
+    end
+  end
+
   -- The claimed placeholder is meant to be overwritten by the producer; if
   -- the producer never gets that far, remove the empty file rather than
   -- leaving it behind to clutter future "suffix" resolutions.
