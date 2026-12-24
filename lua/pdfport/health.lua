@@ -394,6 +394,8 @@ local function check_integrations()
   probe("telescope", "telescope.nvim")
   probe("fzf-lua", "fzf-lua")
   probe("which-key", "which-key.nvim")
+  -- The tesseract backend also uses images.nvim's OCR, which finds a tesseract that is not on PATH.
+  probe("images.ocr", "images.nvim (OCR)")
 
   -- netrw is built-in, always available
   h_ok("netrw: built-in (always available)")
