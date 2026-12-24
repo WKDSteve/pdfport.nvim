@@ -218,8 +218,14 @@ return function(H)
     ollama._set_config({ ollama_host = "http://192.168.1.4:11434", ollama_model = "llava" })
 
     -- The text route: no rasterization, so this needs neither pdftoppm nor a
-    -- real PDF -- `pdftotext` is spawned, fails on a missing file, and its
-    -- empty stdout still produces a well-formed request.
+    -- real PDF -- a stand-in answers for `pdftotext`.
+    local real_system = vim.system
+    local answer = { code = 0, signal = 0, stdout = "text of the page", stderr = "" }
+    vim.system = function(_, _, on_exit) ---@diagnostic disable-line: duplicate-set-field
+      if not answer then error("ENOENT: no such file or directory") end
+      on_exit(answer)
+      return {}
+    end
     local got
     ollama.extract("/tmp/missing.pdf", {
       model = "llama3.2",
@@ -242,7 +248,11 @@ return function(H)
     H.eq(req.model, "llama3.2", "with the model the caller asked for")
     H.eq(req.host, "http://192.168.1.4:11434", "opts.ollama_host is carried per request")
     H.eq(req.attachments, nil, "a non-vision model gets no image, only text")
-    H.match(req.prompt, "Page 1 content:", "the page's text is folded into the prompt")
+    H.match(
+      req.prompt,
+      "Page 1 content:\ntext of the page",
+      "the page's text is folded into the prompt"
+    )
     H.eq(got.status, "ok", "and the answer becomes an ok result")
     H.eq(got.pages_processed, 1, "with the page count filled in")
 
@@ -272,6 +282,33 @@ return function(H)
     H.eq(implicit.status, "partial", "a 3-page document is a partial result")
     H.match(implicit.error, "only page 1 of 3", "that says what was left out")
     H.eq(implicit.pages_processed, 1, "and reports the one page it did")
+
+    -- No text, no question: the model would answer about nothing, and that answer would be passed off as the page.
+    for _, case in ipairs({
+      {
+        { code = 1, signal = 0, stdout = "", stderr = "Syntax Error: broken" },
+        "Syntax Error: broken",
+      },
+      { { code = 0, signal = 9, stdout = "half a pa", stderr = "" }, "killed by signal 9" },
+      { false, "could not be started" },
+    }) do
+      answer = case[1]
+      local failed
+      ollama.extract("/tmp/missing.pdf", {
+        model = "llama3.2",
+        pages = { 1 },
+        __callback = function(result)
+          failed = result
+        end,
+      })
+      vim.wait(1000, function()
+        return failed ~= nil
+      end, 10)
+      H.eq(failed and failed.status, "error", "a failed pdftotext is an error: " .. case[2])
+      H.match(failed and failed.error or "", case[2], "that names the reason")
+    end
+    vim.system = real_system
+    H.eq(#ollama_requests, 2, "and nothing was asked")
   end)
 
   -- ------------------------------------------- 3. page selection is not silently dropped

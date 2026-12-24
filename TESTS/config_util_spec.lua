@@ -415,6 +415,10 @@ return function(H)
         H.falsy(platform.has_python_module("docling"), "a timed-out probe is `not available`")
         H.falsy(platform.python_module_cached("docling"), "and that answer is cached")
 
+        -- so does an interpreter that a signal ended (libuv: code 0 plus the signal)
+        outcome = { code = 0, signal = 9 }
+        H.falsy(platform.has_python_module("marker"), "a killed probe is `not available`")
+
         -- async probe: unknown first, available() never spawns synchronously
         platform.reset_cache()
         spawned, outcome = 0, { code = 0 }
