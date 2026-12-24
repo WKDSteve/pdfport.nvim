@@ -86,7 +86,7 @@ function M.extract(path, opts)
       text = nil,
       format = "plain",
       backend = "tesseract",
-      pages_processed = page_idx - 1,
+      pages_processed = page_idx - 2, -- page_idx already points past the failed page
       error = msg,
     }
     if type(opts.__callback) == "function" then opts.__callback(result) end

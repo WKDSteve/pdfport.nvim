@@ -565,19 +565,7 @@ return function(H)
       H.match(got.error, "no such page", "and carrying its stderr")
       H.eq(#rec.calls, 1, "and no further page is attempted")
 
-      -- BUG: `pages_processed` counts the page that just FAILED as processed.
-      -- finish_error() reports `page_idx - 1`, but process_next() has already
-      -- incremented page_idx past the current page by the time any of its
-      -- callbacks can fail — so a failure on page 1 reports 1 page done when
-      -- none completed. backends/ollama.lua's identically-shaped `fail()` gets
-      -- this right with `page_idx - 2`; the two were written from the same
-      -- template and only one of them was corrected. Pinned rather than
-      -- fixed: it is a visible field of a public result type.
-      H.eq(
-        got.pages_processed,
-        1,
-        "BUG: a failure on page 1 still claims 1 page was processed (should be 0)"
-      )
+      H.eq(got.pages_processed, 0, "no page was completed")
     end
   )
 
