@@ -78,8 +78,9 @@ function M.create(req)
   -- file:// URL, not a bare path — headless Chrome only reliably resolves a
   -- bare filesystem path to a page on some platforms; the URL form works
   -- everywhere the same way.
-  local input_path = vim.fn.fnamemodify(req.inputs[1], ":p"):gsub("\\", "/")
-  local input_url = "file:///" .. input_path:gsub("^/+", "")
+  -- Percent-encoded: a "#" or "?" in a file name would otherwise start the
+  -- fragment or query of the URL, and Chrome would print a different page.
+  local input_url = vim.uri_from_fname(vim.fn.fnamemodify(req.inputs[1], ":p"))
 
   local argv = {
     browser,
