@@ -218,8 +218,12 @@ return function(H)
     ollama._set_config({ ollama_host = "http://192.168.1.4:11434", ollama_model = "llava" })
 
     -- The text route: no rasterization, so this needs neither pdftoppm nor a
-    -- real PDF -- `pdftotext` is spawned, fails on a missing file, and its
-    -- empty stdout still produces a well-formed request.
+    -- real PDF -- pdftotext is a stand-in, nothing is spawned.
+    local system = vim.system
+    vim.system = function(argv, sys_opts, on_exit)
+      if argv[1] ~= "pdftotext" then return system(argv, sys_opts, on_exit) end
+      on_exit({ code = 0, stdout = "text of the page\n" })
+    end
     local got
     ollama.extract("/tmp/missing.pdf", {
       model = "llama3.2",
@@ -266,6 +270,7 @@ return function(H)
       return implicit ~= nil
     end, 20)
     page_count.count = real_count
+    vim.system = system
 
     H.ok(implicit, "the implicit first-page run completed")
     H.eq(#ollama_requests, 2, "still one request: only page 1 goes to the model")
