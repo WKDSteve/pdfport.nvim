@@ -17,6 +17,14 @@ local M = {}
 
 M.array = require("lib.nvim.cross.run.env").array
 
+---Environment for the Python backends, which print the extracted text. A piped
+---stdout takes the locale encoding (cp1252 on Windows): the first character
+---outside it raises, and the rest arrives as bytes the buffer shows garbled.
+---@return string[]
+function M.python()
+  return M.array({ PYTHONIOENCODING = "utf-8" })
+end
+
 ---Spawn options for a `vim.system` call, with a completed `env` folded in.
 ---Convenience for the module's own `vim.system(cmd, spawn_env.opts())` call
 ---sites — mirrors `lib.nvim.cross.run.env.apply()` but named locally so
