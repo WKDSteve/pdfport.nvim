@@ -16,7 +16,7 @@ completing with no input yet).
 | `:PdfPort terminal [path] [pages=…]` | Render as terminal image (prompts for a page range unless `pages=` is given) |
 | `:PdfPort backends`        | List all registered backends with live availability |
 | `:PdfPort create [path]`   | Create a PDF from an image/markdown/text/html/office file (path arg, `<cfile>`, or current buffer) |
-| `:PdfPort merge <output.pdf> <a.pdf> <b.pdf> ...` | Merge two or more PDFs into one |
+| `:PdfPort merge <output.pdf> <a.pdf> <b.pdf> ...` | Merge two or more PDFs into one (the output must not be one of the inputs) |
 | `:PdfPort producers`       | List all registered creation producers with live availability |
 | `:PdfPort health`          | Run `:checkhealth pdfport`            |
 
