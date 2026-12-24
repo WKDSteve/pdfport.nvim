@@ -35,9 +35,11 @@ local function complete_pdf_path(arg_lead)
     if cfile ~= "" and vim.fn.filereadable(cfile) == 1 then return { cfile } end
     return {}
   end
-  local completions = vim.fn.glob(arg_lead .. "*", false, true)
+  -- Names are literal there; a lib.nvim without the function offers nothing.
+  local ok, complete_path = pcall(require, "lib.nvim.fs.complete_path")
+  if not ok then return {} end
   local pdfs, rest = {}, {}
-  for _, p in ipairs(completions) do
+  for _, p in ipairs(complete_path(arg_lead, "file")) do
     if p:lower():match("%.pdf$") then
       pdfs[#pdfs + 1] = p
     else
@@ -49,7 +51,7 @@ local function complete_pdf_path(arg_lead)
 end
 
 -- <cfile>-aware, .pdf-prioritized completion — meaningfully different from
--- composer's built-in PATH type (plain vim.fn.getcompletion), so it's its
+-- composer's built-in PATH type (names in alphabetical order), so it's its
 -- own registered type rather than a fallback to the built-in.
 composer.register_type("PDF_PATH", {
   desc = "PDF file (default: file under the cursor, else current buffer)",
