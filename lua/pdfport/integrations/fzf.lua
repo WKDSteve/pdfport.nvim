@@ -71,7 +71,8 @@ function M.preview_fn(opts)
       __callback = function(result)
         if not vim.api.nvim_buf_is_valid(bufnr) then return end
         local text = result.text or ("error: " .. (result.error or ""))
-        _cache[key] = text
+        -- An error is not remembered: the next preview tries again.
+        if result.text then _cache[key] = text end
         write(text, result.format == "markdown" and "markdown" or "text")
       end,
     })

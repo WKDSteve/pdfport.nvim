@@ -65,7 +65,8 @@ function M.previewer(opts)
         __callback = function(result)
           if not vim.api.nvim_buf_is_valid(bufnr) then return end
           local text = result.text or ("-- pdfport error: " .. (result.error or "unknown") .. " --")
-          cache[path] = text
+          -- An error is not remembered: the next preview tries again.
+          if result.text then cache[path] = text end
           write(text, result.format == "markdown" and "markdown" or "text")
         end,
       })
