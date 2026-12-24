@@ -88,7 +88,7 @@ question each page answers.
 - [Features](docs/FEATURES/README.md) — one page per area: [the core](docs/FEATURES/CORE.md), [rendering](docs/FEATURES/RENDERING.md), [the backends it reads with](docs/FEATURES/BACKENDS.md), [the producers it writes with](docs/FEATURES/PRODUCERS.md), [the integrations](docs/FEATURES/INTEGRATIONS.md).
 - [Integrations](docs/integrations.md) — which other plugins reach this one and how, starting with the file trees.
 - [Workflow](docs/WORKFLOW.md) — how the pieces combine once several backends and producers are available at once, and the gotchas worth knowing before they cost a debugging session.
-- [Health check](docs/health.md) — the ten `:checkhealth pdfport` sections, and which findings are actually problems.
+- [Health check](docs/health.md) — the eleven `:checkhealth pdfport` sections, and which findings are actually problems.
 - [Contributing](docs/CONTRIBUTING.md) — ground rules, project layout, and how to add a backend or a producer.
 - [Feedback](https://github.com/WKDSteve/pdfport.nvim/issues) — bugs, feature requests and usage questions; broader discussion in [Discussions](https://github.com/WKDSteve/pdfport.nvim/discussions).
 
