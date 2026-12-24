@@ -259,6 +259,7 @@ function M.dispatch(opts, callback)
     prompt = (opts --[[@as PdfPort.OpenOpts]]).prompt,
     model = (opts --[[@as PdfPort.OpenOpts]]).model,
     timeout_ms = (opts --[[@as PdfPort.OpenOpts]]).timeout_ms,
+    cache = (opts --[[@as PdfPort.InternalExtractOpts]]).cache,
   })
   ---@cast extract_opts PdfPort.InternalExtractOpts
 
