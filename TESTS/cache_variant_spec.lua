@@ -21,8 +21,12 @@ return function(H)
   -- before prompt/model entered the picture, or every cache entry on every
   -- existing installation is silently orphaned by an upgrade.
   H.eq(variant({}), "all", 'no pages and no prompt is still plain "all"')
-  H.eq(variant({ max_pages = 5 }), "5", "max_pages alone is still just the number")
-  H.eq(variant({ pages = { 1, 2, 3 } }), "1,2,3", "a page list alone is still the list")
+  H.eq(variant({ max_pages = 5 }), "max=5", "max_pages alone names a page count")
+  H.falsy(
+    variant({ max_pages = 3 }) == variant({ pages = { 3 } }),
+    "the first three pages and page 3 are different extractions"
+  )
+  H.eq(variant({ pages = { 1, 2, 3 } }), "pages=1,2,3", "a page list alone is the list")
   H.eq(variant({ pages = {} }), "all", 'an empty page list falls back to "all", as before')
 
   -- ------------------------------------------------- prompt discriminates
