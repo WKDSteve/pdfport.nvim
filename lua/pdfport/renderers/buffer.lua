@@ -19,14 +19,38 @@ local function buf_name(path)
 end
 
 ---@internal
+---The document each result buffer shows, by buffer number (not a b: variable:
+---:bdelete drops those while the buffer and its name stay).
+---@type table<integer, string>
+local owners = {}
+
+---@internal
 ---@param name string
----@return integer bufnr
-local function get_or_create_buf(name)
+---@return integer|nil bufnr
+local function buf_by_name(name)
   for _, nr in ipairs(api.nvim_list_bufs()) do
     if api.nvim_buf_is_valid(nr) and api.nvim_buf_get_name(nr) == name then return nr end
   end
+end
+
+---@internal
+---The buffer of the document at `path`. Two files with the same name in
+---different folders get a buffer each, the later one numbered.
+---@param path string
+---@return integer bufnr
+local function get_or_create_buf(path)
+  local base = buf_name(path)
+  local name, n = base, 1
+  while true do
+    local nr = buf_by_name(name)
+    if not nr then break end
+    if owners[nr] == path then return nr end
+    n = n + 1
+    name = string.format("%s (%d)", base, n)
+  end
   local nr = api.nvim_create_buf(false, true)
   api.nvim_buf_set_name(nr, name)
+  owners[nr] = path
   return nr
 end
 
@@ -80,8 +104,7 @@ end
 ---@return nil
 function M.render(result, opts)
   local path = opts.path or ""
-  local name = buf_name(path)
-  local bufnr = get_or_create_buf(name)
+  local bufnr = get_or_create_buf(path)
 
   local split = opts.split
   if not split or split == "current" or split == "" then split = "current" end
