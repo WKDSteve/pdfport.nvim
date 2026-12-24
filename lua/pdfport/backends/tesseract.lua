@@ -61,12 +61,14 @@ function M.extract(path, opts)
   ---@type integer[]
   local pages = { 1 }
   local implicit_first_page = false
+  local bounded = false -- pages is 1..max_pages
   local requested = opts.pages
   if requested and #requested > 0 then
     pages = requested
   elseif not opts.max_pages then
     implicit_first_page = true
   else
+    bounded = true
     pages = {}
     for i = 1, opts.max_pages do
       pages[i] = i
@@ -90,7 +92,31 @@ function M.extract(path, opts)
     if type(opts.__callback) == "function" then opts.__callback(result) end
   end
 
-  local function process_next()
+  local process_next
+
+  ---A page pdftoppm rejects in a max_pages run may only be the end of the document.
+  ---@param page integer
+  ---@param msg string
+  ---@return nil
+  local function fail_page(page, msg)
+    if not bounded or page == 1 then
+      finish_error(msg)
+      return
+    end
+    require("pdfport.util.page_count").past_end(path, page, function(past)
+      if not past then
+        finish_error(msg)
+        return
+      end
+      for i = #pages, page, -1 do
+        pages[i] = nil
+      end
+      page_idx = page
+      process_next()
+    end)
+  end
+
+  function process_next()
     if page_idx > #pages then
       local result = {
         status = "ok",
@@ -134,7 +160,8 @@ function M.extract(path, opts)
         return
       end
       if not raster_result.ok then
-        finish_error(
+        fail_page(
+          page,
           string.format("tesseract: pdftoppm failed on page %d: %s", page, raster_result.stderr)
         )
         return

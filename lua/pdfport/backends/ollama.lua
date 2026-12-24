@@ -188,12 +188,14 @@ function M.extract(path, opts)
   ---@type integer[]
   local pages = { 1 }
   local implicit_first_page = false
+  local bounded = false -- pages is 1..max_pages
   local requested = opts.pages
   if requested and #requested > 0 then
     pages = requested
   elseif not opts.max_pages then
     implicit_first_page = true
   else
+    bounded = true
     pages = {}
     for i = 1, opts.max_pages do
       pages[i] = i
@@ -222,7 +224,31 @@ function M.extract(path, opts)
     if type(opts.__callback) == "function" then opts.__callback(result) end
   end
 
-  local function process_next()
+  local process_next
+
+  ---A failed page of a max_pages run may only be the end of the document.
+  ---@param page integer
+  ---@param message string
+  ---@return nil
+  local function fail_page(page, message)
+    if not bounded or page == 1 then
+      fail(message)
+      return
+    end
+    require("pdfport.util.page_count").past_end(path, page, function(past)
+      if not past then
+        fail(message)
+        return
+      end
+      for i = #pages, page, -1 do
+        pages[i] = nil
+      end
+      page_idx = page
+      process_next()
+    end)
+  end
+
+  function process_next()
     if page_idx > #pages then
       local result = {
         status = "ok",
@@ -263,7 +289,7 @@ function M.extract(path, opts)
           return
         end
         if not png then
-          fail(string.format("ollama: failed to rasterize page %d", page))
+          fail_page(page, string.format("ollama: failed to rasterize page %d", page))
           return
         end
         local attachment, attachment_err = require("ai.attachments").from_file(png)
@@ -303,7 +329,7 @@ function M.extract(path, opts)
                 if why == "" then
                   why = signal ~= 0 and "killed by signal " .. signal or "exit code " .. res.code
                 end
-                fail(string.format("ollama: pdftotext failed on page %d: %s", page, why))
+                fail_page(page, string.format("ollama: pdftotext failed on page %d: %s", page, why))
                 return
               end
               with_text(res.stdout or "")
