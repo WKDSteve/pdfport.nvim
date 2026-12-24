@@ -320,20 +320,18 @@ function M.python_module_ready(module)
   return known
 end
 
---- Name of the executable that opens a path/URL with the OS default handler.
+--- What opens a path/URL with the OS default handler, for display.
 --- Informational only — the `system` renderer dispatches through
---- lib.nvim.cross.open_default, not this string; :checkhealth uses it to show
---- what that dispatch resolves to. The names mirror open_default's own choices:
---- `explorer.exe` on native Windows (never a bare `start`, which is a cmd.exe
---- built-in, not a spawnable executable), `open` on macOS, xdg-open/wsl-open
---- elsewhere.
+--- lib.nvim.cross.open_default, not this string; :checkhealth shows it. On
+--- Windows and WSL lib.nvim decides which program does it, so none is named;
+--- `open` on macOS, xdg-open elsewhere.
 ---@return string|nil
 function M.open_cmd()
   local os = M.os()
   if os == "macos" then
     return "open"
-  elseif os == "windows" then
-    return "explorer.exe"
+  elseif os == "windows" or M.is_wsl() then
+    return "chosen by lib.nvim (cross.open_default)"
   else
     return M.first_available({ "xdg-open", "wsl-open" })
   end
