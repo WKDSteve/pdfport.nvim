@@ -75,7 +75,7 @@ function M.create(req)
   -- Relative image paths in the source break once pandoc compiles from a
   -- temp dir (text/bufnr inputs) — anchor resource resolution back to the
   -- source file's own directory.
-  local resource_dir = vim.fn.fnamemodify(input, ":h")
+  local resource_dir = req.resource_dir or vim.fn.fnamemodify(input, ":h")
 
   local argv = {
     "pandoc",
