@@ -31,6 +31,19 @@ function M.count(path, callback)
   end) end
 end
 
+---Whether `page` lies behind the end of the document. In a `max_pages` run that
+---makes a failed page the end of the document instead of an error. Asked only
+---after a failure; false when the page count is unknown.
+---@param path string
+---@param page integer
+---@param callback fun(past: boolean)  Always called, on the main loop
+---@return nil
+function M.past_end(path, page, callback)
+  M.count(path, function(total)
+    callback(total ~= nil and total > 0 and page > total)
+  end)
+end
+
 ---Marks `result` "partial" when the document has more pages than were processed,
 ---then hands it to `callback`. Only meant for the implicit first-page default.
 ---@param result PdfPort.Result
