@@ -134,9 +134,14 @@ end
 ---@param backend_id? string
 ---@return string
 function M._cache_variant(extract_opts, backend_id)
-  local variant = (extract_opts.pages and #extract_opts.pages > 0)
-      and table.concat(extract_opts.pages, ",")
-    or tostring(extract_opts.max_pages or "all")
+  -- Prefixed, so that "page 3" (pages={3}) and "the first 3 pages" (max_pages=3)
+  -- are not the same key.
+  local variant = "all"
+  if extract_opts.pages and #extract_opts.pages > 0 then
+    variant = "pages=" .. table.concat(extract_opts.pages, ",")
+  elseif extract_opts.max_pages then
+    variant = "max=" .. tostring(extract_opts.max_pages)
+  end
 
   if extract_opts.prompt or extract_opts.model then
     variant = string.format(
