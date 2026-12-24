@@ -125,8 +125,8 @@ local function check_backends()
     h_warn("marker backend: marker_single not on PATH", { "pip install marker-pdf" })
   end
 
-  -- docling
-  if platform.has("python3") then
+  -- docling: the same interpreter the backend runs ("python" or "py" on Windows)
+  if python then
     if platform.has_python_module("docling") then
       h_ok("docling: available")
     else
@@ -144,6 +144,8 @@ local function check_backends()
     -- and --max-filesize caps how much of whatever else might answer on
     -- this port gets read into memory; ollama's own /api/tags response is a
     -- short JSON list, so 1 MiB is generous, not a real constraint on it.
+    local ok_cfg, health_config = pcall(require, "pdfport.config")
+    local host = (ok_cfg and health_config.get().ollama_host) or "http://localhost:11434"
     local out = vim.fn.system({
       "curl",
       "-s",
@@ -155,11 +157,11 @@ local function check_backends()
       "2",
       "--max-filesize",
       "1048576",
-      "http://localhost:11434/api/tags",
+      host .. "/api/tags",
     })
     local code = out and out:match("(%d%d%d)%s*$")
     if code == "200" then
-      h_ok("ollama daemon running on localhost:11434")
+      h_ok("ollama daemon running on " .. host)
     else
       h_warn("ollama daemon not running", { "ollama serve" })
     end
