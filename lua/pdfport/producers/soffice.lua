@@ -128,7 +128,9 @@ function M.create(req)
           error = "soffice: conversion reported success but no output file was found",
         }
       else
-        local ok_rename = uv.fs_rename(produced, req.output)
+        -- A rename cannot cross drives (the cache on C:, the output elsewhere):
+        -- copy then; cleanup() removes the scratch file.
+        local ok_rename = uv.fs_rename(produced, req.output) or uv.fs_copyfile(produced, req.output)
         if ok_rename then
           result =
             { status = "ok", path = req.output, producer = "soffice", pages = nil, error = nil }
