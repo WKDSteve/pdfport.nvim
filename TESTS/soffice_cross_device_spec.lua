@@ -14,7 +14,9 @@ return function(H)
   end
 
   local rename = uv.fs_rename
-  uv.fs_rename = function()
+  uv.fs_rename = function(from, to, ...)
+    -- two drives: only a rename inside one folder stays on one
+    if vim.fs.dirname(from) == vim.fs.dirname(to) then return rename(from, to, ...) end
     return nil, "EXDEV: cross-device link not permitted", "EXDEV"
   end
 
