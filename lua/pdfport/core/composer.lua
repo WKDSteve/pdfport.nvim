@@ -336,6 +336,13 @@ function M.create(opts, callback)
 
   create_opts.__callback = callback
 
+  -- A buffer is compiled from a temp copy; relative links in it (images) are
+  -- meant relative to the buffer's own file.
+  if has_bufnr then
+    local name = vim.api.nvim_buf_get_name(opts.bufnr)
+    if name ~= "" then create_opts.resource_dir = vim.fn.fnamemodify(name, ":p:h") end
+  end
+
   ---@type fun(req: PdfPort.InternalCreateOpts): PdfPort.CreateResult|nil
   local create_fn = producer.create
 

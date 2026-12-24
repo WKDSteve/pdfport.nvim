@@ -168,6 +168,7 @@
 ---@field inputs string[]
 ---@field output string
 ---@field on_conflict "overwrite"|"suffix"|"error"
+---@field resource_dir? string  # Where relative links of a buffer input resolve (pandoc); default: the input's folder
 ---@field __callback? fun(result: PdfPort.CreateResult): nil
 
 ---@class PdfPort.Producer
