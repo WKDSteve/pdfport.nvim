@@ -105,7 +105,10 @@ end
 ---Backend selection happens here before extraction.
 ---@see pdfport.core.resolver.resolve
 ---@param opts PdfPort.OpenOpts|PdfPort.InternalExtractOpts
----@param callback fun(result: PdfPort.Result): nil
+---@param callback fun(result: PdfPort.Result): nil  Not called for the modes "system" and
+---       "terminal" once their renderer is reached: there is nothing to extract.
+---@param on_rendered? fun(ok: boolean, err: string|nil): nil  Called for those two modes
+---       after the renderer ran (ok) or raised (not ok).
 ---@return nil
 ---@internal
 ---The third component of the extraction cache key (`path::backend::variant`),
@@ -159,7 +162,7 @@ function M._cache_variant(extract_opts, backend_id)
   return variant
 end
 
-function M.dispatch(opts, callback)
+function M.dispatch(opts, callback, on_rendered)
   assert(type(opts) == "table", "opts must be a table")
   -- Bound here rather than re-read at each use: `ExtractOpts.path` is optional
   -- and `OpenOpts.path` is not, so every later `opts.path` read as maybe-nil
@@ -196,6 +199,20 @@ function M.dispatch(opts, callback)
   path = require("pdfport.util.path").canonical(path)
   opts.path = path
 
+  ---@param mode string
+  ---@param renderer fun(result: PdfPort.Result, opts: table)
+  ---@param result PdfPort.Result
+  ---@param render_opts table
+  local function render_direct(mode, renderer, result, render_opts)
+    local ok_render, raised = pcall(renderer, result, render_opts)
+    local msg = not ok_render and ("renderer '%s' failed: %s"):format(mode, tostring(raised)) or nil
+    if on_rendered then
+      on_rendered(ok_render, msg)
+    elseif msg then
+      callback(err_result(msg, result.backend))
+    end
+  end
+
   if opts.mode == "system" then
     ---@cast opts PdfPort.OpenOpts
     local sys_renderer = registry.get_renderer("system")
@@ -206,7 +223,7 @@ function M.dispatch(opts, callback)
       return
     end
     vim.schedule(function()
-      sys_renderer({
+      render_direct("system", sys_renderer, {
         status = "ok",
         text = nil,
         format = "plain",
@@ -232,7 +249,7 @@ function M.dispatch(opts, callback)
     -- under the per-call ones, as they do for the text renderers.
     local term_opts = vim.tbl_deep_extend("force", (_config and _config.render_opts) or {}, opts)
     vim.schedule(function()
-      term_renderer({
+      render_direct("terminal", term_renderer, {
         status = "ok",
         text = path,
         format = "plain",
@@ -421,6 +438,9 @@ function M.open(opts, on_error, on_done)
       return
     end
     settle(true, nil)
+  end, function(ok, err)
+    if not ok and err then on_error(err) end
+    settle(ok, err)
   end)
 end
 
