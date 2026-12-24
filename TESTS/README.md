@@ -170,47 +170,6 @@ Every module under `lua/` has assertion coverage except the ones listed below.
   It cannot happen in practice: `bindings/usrcmds.lua` requires the composer at
   module level, so pdfport does not load without lib.nvim at all.
 
-## Bugs pinned, not fixed
-
-Three real bugs turned up while writing these specs. Each is pinned with a
-`BUG:`-marked assertion recording the *current* behaviour, so the spec goes
-red the moment it is fixed and the fix stays a deliberate, separate change.
-
-1. **`backends/tesseract.lua` over-reports `pages_processed` on failure.**
-   `finish_error()` reports `page_idx - 1`, but `process_next()` has already
-   incremented `page_idx` past the current page by the time any of its
-   callbacks can fail — so a failure on page 1 reports one page processed when
-   none completed. `backends/ollama.lua`'s identically-shaped `fail()` gets
-   this right with `page_idx - 2`; the two were written from the same template
-   and only one of them was corrected.
-   Pinned in `backend_argv_spec.lua`.
-
-2. **`bindings/autocmds.lua` is not idempotent, though it says it is.** Both
-   its module docs and `register_bufreadcmd`'s own comment promise that
-   re-registering "clears and re-creates its own augroup instead of
-   accumulating". It does not: `lib.nvim.bindings.autocmd.create` resolves a
-   *string* `group` through `autocmd.group(name)` without the `clear`
-   argument, so the augroup is created once and every later call adds another
-   autocmd to it. Visible consequence: a second `require("pdfport").setup()`
-   with `auto_open_on_read = true` leaves two `BufReadCmd *.pdf` autocmds, both
-   fire for one `:e file.pdf`, and the mode picker opens twice. The fix is for
-   the caller to resolve the group itself (`autocmd.group(name, true)`) and
-   pass the resulting id.
-   Pinned in `bindings_spec.lua`.
-
-3. **The picker previewers cache failures.** `integrations/fzf.lua` and
-   `integrations/telescope.lua` both memoize per path with
-   `_cache[filepath] = text` *before* anything looks at `result.status`, so an
-   error message is cached exactly like a successful extraction.
-   `util/cache.lua`, the extraction cache proper, deliberately refuses this.
-   Consequence: once a PDF has failed to preview — ollama not started yet,
-   poppler not installed yet — every later preview of it replays the stale
-   error without retrying, and fzf's `_cache` is module-level, so opening a
-   fresh picker does not clear it either.
-   Pinned in `integrations_spec.lua`, for both copies: fzf.lua's `preview_fn`
-   and, since this round, telescope.lua's `previewer()` (via a faked
-   `telescope.previewers`).
-
 ## Feature sheets
 
 Every functionality of the catalog `TESTS/sheets/features.lua` has a feature sheet (`feature = "<id>"`) or says
