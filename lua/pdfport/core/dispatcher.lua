@@ -227,6 +227,10 @@ function M.dispatch(opts, callback)
       end)
       return
     end
+    -- The terminal renderer reads terminal_tool, terminal_dpi and
+    -- terminal_size_ratio from its opts, so the configured render_opts go in
+    -- under the per-call ones, as they do for the text renderers.
+    local term_opts = vim.tbl_deep_extend("force", (_config and _config.render_opts) or {}, opts)
     vim.schedule(function()
       term_renderer({
         status = "ok",
@@ -235,7 +239,7 @@ function M.dispatch(opts, callback)
         backend = "terminal",
         pages_processed = nil,
         error = nil,
-      }, opts)
+      }, term_opts)
     end)
     return
   end
