@@ -587,27 +587,19 @@ return function(H)
     H.eq(seen[1], buf, "with that buffer's number")
     vim.api.nvim_buf_delete(buf, { force = true })
 
-    -- BUG: this module's own docs say each registration is idempotent --
-    -- "re-running setup() clears and re-creates its own augroup instead of
-    -- accumulating duplicate autocmds/keymaps". It does not. `autocmd.create`
-    -- resolves a string `group` through `autocmd.group(name)` WITHOUT the
-    -- `clear` argument, so the augroup is created once and every later call
-    -- adds another autocmd to it. Clearing needs the caller to resolve the
-    -- group itself first (`autocmd.group(name, true)`) and pass the id.
-    -- Pinned rather than fixed: see register_bufreadcmd below for what it
-    -- actually costs, and the fix changes observable behaviour.
+    -- Registering again replaces the autocommand instead of adding one.
     autocmds.on_filetype("spec_tree_ft", "pdfport_spec_group", function(buf_nr)
       seen[#seen + 1] = buf_nr
     end)
     H.eq(
       #vim.api.nvim_get_autocmds({ group = "pdfport_spec_group" }),
-      2,
-      "BUG: registering again ADDS a second autocmd instead of clearing the group"
+      1,
+      "registering again replaces the autocommand"
     )
 
     local twice = vim.api.nvim_create_buf(false, true)
     vim.bo[twice].filetype = "spec_tree_ft"
-    H.eq(#seen, 3, "BUG: so one FileType event now runs the same callback twice")
+    H.eq(#seen, 2, "so one FileType event runs the callback once")
     vim.api.nvim_buf_delete(twice, { force = true })
     pcall(vim.api.nvim_del_augroup_by_name, "pdfport_spec_group")
 
@@ -620,18 +612,12 @@ return function(H)
     H.eq(read_cmds[1].pattern, "*.pdf", "for *.pdf")
     H.match(read_cmds[1].desc, "picker", "described by what it does")
 
-    -- BUG (the same one, and this is where it is visible to a user): the
-    -- doc comment promises "idempotent like M.on_filetype (own augroup,
-    -- cleared on each call)". A second `require("pdfport").setup()` -- which
-    -- costs nothing else, and which lazy.nvim reconfiguration or a plugin
-    -- embedding pdfport can easily trigger -- leaves TWO BufReadCmd autocmds
-    -- on `*.pdf`. Both fire for one `:e file.pdf`, so the mode picker opens
-    -- twice, stacked, for a single open.
+    -- A second setup() must not leave a second BufReadCmd (two pickers per :e).
     autocmds.register_bufreadcmd()
     H.eq(
       #vim.api.nvim_get_autocmds({ group = "pdfport_bufreadcmd" }),
-      2,
-      "BUG: registering the BufReadCmd again adds a second rather than replacing it"
+      1,
+      "registering the BufReadCmd again replaces it"
     )
 
     do
@@ -653,9 +639,7 @@ return function(H)
           return #picked > 0
         end)
         H.match(picked[1], "autocmd%-spec%.pdf$", "and the mode picker is invoked on that file")
-        -- The consequence of the duplicate registration above, made concrete:
-        -- one `:e file.pdf`, two pickers.
-        H.eq(#picked, 2, "BUG: both registrations fire, so the picker opens twice for one :e")
+        H.eq(#picked, 1, "one :e, one picker")
         vim.cmd("enew")
       end)
       pcall(vim.fn.delete, pdf)

@@ -19,7 +19,7 @@ function M.on_filetype(pattern, augroup_name, callback)
     callback(ev.buf)
   end, {
     pattern = pattern,
-    group = augroup_name,
+    group = autocmd.group(augroup_name, true),
   })
 end
 
@@ -40,7 +40,7 @@ function M.register_bufreadcmd()
     end)
   end, {
     pattern = "*.pdf",
-    group = "pdfport_bufreadcmd",
+    group = autocmd.group("pdfport_bufreadcmd", true),
     desc = "pdfport: auto-invoke the mode picker when a PDF is opened directly",
   })
 end
