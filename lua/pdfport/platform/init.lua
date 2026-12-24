@@ -203,17 +203,17 @@ local function probe_argv(module)
   }
 end
 
----@param res {code: integer, stdout: string|nil}|nil
----@return boolean  # true once the interpreter exited 0
+---@param res {code: integer, signal: integer|nil, stdout: string|nil}|nil
+---@return boolean  # true once the interpreter exited 0 by itself (libuv: a signal is code 0 plus the signal)
 local function probe_ok(res)
-  return res ~= nil and res.code == 0
+  return res ~= nil and res.code == 0 and (res.signal or 0) == 0
 end
 
 --- Record a finished probe: positive results go to disk, nothing else does.
 ---@param module string
----@param res {code: integer, stdout: string|nil}|nil
+---@param res {code: integer, signal: integer|nil, stdout: string|nil}|nil
 local function probe_record(module, res)
-  if res == nil or res.code ~= 0 then return end
+  if res == nil or not probe_ok(res) then return end
   local site = type(res.stdout) == "string" and vim.trim(res.stdout) or ""
   pcall(disk_remember, module, site ~= "" and site or nil)
 end

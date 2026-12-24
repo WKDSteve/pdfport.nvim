@@ -115,7 +115,9 @@ local function rasterize(pdf_path, page, timeout_ms, cb)
     -- vim.system callbacks run off the main loop; filereadable and everything
     -- the caller does next need the main loop.
     vim.schedule(function()
-      done(res ~= nil and res.code == 124)
+      -- libuv: a pdftoppm that a signal ended has code 0 plus the signal, and maybe half a PNG
+      if res.code == 0 and (res.signal or 0) ~= 0 then vim.fn.delete(tmp .. ".png") end
+      done(res.code == 124)
     end)
   end)
 end
@@ -286,13 +288,32 @@ function M.extract(path, opts)
       if not vim.system then
         with_text(vim.fn.system(pdftotext_argv))
       else
-        vim.system(pdftotext_argv, spawn_env.opts({ text = true }), function(res)
-          -- Off the main loop here; query_ollama and the result handling below
-          -- both touch Neovim state.
-          vim.schedule(function()
-            with_text(res.stdout or "")
-          end)
-        end)
+        local started, start_err = pcall(
+          vim.system,
+          pdftotext_argv,
+          spawn_env.opts({ text = true }),
+          function(res)
+            -- Off the main loop here; query_ollama and the result handling below
+            -- both touch Neovim state.
+            vim.schedule(function()
+              -- Without the page's text the model would be asked about nothing, and its answer passed off as the page.
+              local signal = res.signal or 0
+              if res.code ~= 0 or signal ~= 0 then
+                local why = vim.trim(res.stderr or "")
+                if why == "" then
+                  why = signal ~= 0 and "killed by signal " .. signal or "exit code " .. res.code
+                end
+                fail(string.format("ollama: pdftotext failed on page %d: %s", page, why))
+                return
+              end
+              with_text(res.stdout or "")
+            end)
+          end
+        )
+        -- `vim.system` raises when the program is not there: without this nobody would be answered.
+        if not started then
+          fail("ollama: pdftotext could not be started: " .. tostring(start_err))
+        end
       end
     end
   end
