@@ -299,7 +299,7 @@ function M.register(pdfport)
             notify.error("PdfPort merge: need at least 2 input PDFs, got " .. #inputs)
             return
           end
-          pdfport.merge({ inputs = inputs, output = expand_path(output) })
+          pdfport.merge({ inputs = vim.tbl_map(expand_path, inputs), output = expand_path(output) })
         end,
       },
     },
