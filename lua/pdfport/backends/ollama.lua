@@ -286,13 +286,30 @@ function M.extract(path, opts)
       if not vim.system then
         with_text(vim.fn.system(pdftotext_argv))
       else
-        vim.system(pdftotext_argv, spawn_env.opts({ text = true }), function(res)
+        -- A failed pdftotext must not reach the model: asked about an empty
+        -- page it makes one up, and that answer would be cached as "ok".
+        local spawn_opts = spawn_env.opts({ text = true, timeout = opts.timeout_ms or 30000 })
+        local started, start_err = pcall(vim.system, pdftotext_argv, spawn_opts, function(res)
           -- Off the main loop here; query_ollama and the result handling below
           -- both touch Neovim state.
           vim.schedule(function()
+            if res.code ~= 0 then
+              fail(
+                string.format(
+                  "ollama: pdftotext failed on page %d (exit %d): %s",
+                  page,
+                  res.code,
+                  vim.trim(res.stderr or "")
+                )
+              )
+              return
+            end
             with_text(res.stdout or "")
           end)
         end)
+        if not started then
+          fail("ollama: could not start pdftotext: " .. tostring(start_err))
+        end
       end
     end
   end
