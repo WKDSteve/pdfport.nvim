@@ -604,18 +604,13 @@ return function(H)
           "a failed extraction is written into the preview buffer"
         )
 
-        -- BUG: the same one fzf.lua's `_cache` is pinned for above --
-        -- `cache[path] = text` runs before anything looks at `result.status`,
-        -- so this failed preview is memoized exactly like a successful one.
-        -- TESTS/README.md already named this as "duplicated in
-        -- integrations/telescope.lua"; until now nothing here actually
-        -- exercised that copy of it.
+        -- A failure is not memoized: the next preview of the file tries again.
         previewer.define_preview(self_stub, { filename = "/docs/b.pdf" }, {})
-        H.eq(#previewer_requests, 1, "BUG: a failed preview is cached, so it is never retried")
+        H.eq(#previewer_requests, 2, "a failed preview is retried")
         H.match(
           vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1],
           "no backend available",
-          "BUG: and the stale error is replayed from the memo"
+          "and the fresh error is shown"
         )
 
         vim.api.nvim_buf_delete(buf, { force = true })
@@ -656,24 +651,13 @@ return function(H)
         "an extraction error is written into the preview buffer"
       )
 
-      -- BUG: the previewer's own per-path memo stores whatever text it ended
-      -- up showing, INCLUDING an error message -- `_cache[filepath] = text`
-      -- runs before anything looks at `result.status`. `util/cache.lua`, the
-      -- extraction cache proper, deliberately refuses exactly this ("if not
-      -- result or result.status ~= 'ok' ... then return end") because a
-      -- transient failure -- ollama not started yet, poppler not installed
-      -- yet -- would otherwise be pinned. Here it is: once a PDF has failed
-      -- to preview, every later preview of it in this Neovim session replays
-      -- the stale error without retrying, and `_cache` is module-level, so
-      -- not even opening a fresh picker clears it. Pinned rather than fixed:
-      -- the same line is duplicated in integrations/telescope.lua and the fix
-      -- changes what a user sees.
+      -- A failure is not memoized (util/cache.lua does the same): the next preview retries.
       preview("/docs/a.pdf", buf, {})
-      H.eq(#fzf_requests, 1, "BUG: a failed preview is cached, so it is never retried")
+      H.eq(#fzf_requests, 2, "a failed preview is retried")
       H.match(
         vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1],
         "no backend available",
-        "BUG: and the stale error is replayed from the memo"
+        "and the fresh error is shown"
       )
 
       vim.api.nvim_buf_delete(buf, { force = true })
