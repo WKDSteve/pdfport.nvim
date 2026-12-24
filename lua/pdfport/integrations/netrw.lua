@@ -24,15 +24,29 @@ local autocmds = require("pdfport.bindings.autocmds")
 local keymaps = require("pdfport.bindings.keymaps")
 
 ---@internal
+---The PDF the cursor line names, or nil. `<cfile>` stops at a space, so the
+---listing's line is read: thin and tree styles hold the name alone, the long
+---and wide styles pad the next column with blanks.
+---@param dir string  ends in a separator
+---@return string|nil
+local function line_file(dir)
+  local name = vim.api.nvim_get_current_line():gsub("^[|%s]*", "")
+  name = name:gsub("\t.*$", ""):gsub("%s%s+.*$", ""):gsub("%s+$", "")
+  if name:lower():match("%.pdf$") and vim.fn.filereadable(dir .. name) == 1 then return name end
+end
+
+---@internal
 ---Same-shaped helper, filetype-specific.
 ---@see pdfport.integrations.nvim_tree, pdfport.integrations.oil
 ---@return string|nil
 local function current_node_path()
   local dir = vim.b.netrw_curdir
-  local file = vim.fn.expand("<cfile>")
   if not dir or dir == "" then return nil end
-  if not file or file == "" then return nil end
   local sep = (dir:sub(-1) == "/" or dir:sub(-1) == "\\") and "" or "/"
+  -- <cfile> raises E446 on an empty line in newer Neovim.
+  local ok, cfile = pcall(vim.fn.expand, "<cfile>")
+  local file = line_file(dir .. sep) or (ok and cfile)
+  if not file or file == "" then return nil end
   return dir .. sep .. file
 end
 
