@@ -5,6 +5,8 @@ return function(H)
   local ok = H.ok
 
   local stubs = {
+    -- no program is there: a real ollama would have the check ask its server through curl
+    ["pdfport.platform"] = H.fake_platform({}, nil),
     ["lib.nvim.bindings.usercmd.composer"] = { checkhealth = function() end },
     ["lib.nvim.deps.health"] = { report_for = function() end, pointer_for = function() end },
   }
