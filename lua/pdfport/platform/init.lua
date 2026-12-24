@@ -13,6 +13,7 @@ local lib_is_windows = require("lib.nvim.cross.platform.is_windows")
 local lib_is_macos = require("lib.nvim.cross.platform.is_macos")
 local lib_is_linux = require("lib.nvim.cross.platform.is_linux")
 local lib_is_wsl = require("lib.nvim.cross.platform.is_wsl")
+local notify = require("pdfport.util.notify").create("[pdfport.platform]")
 
 ---@type table<string, boolean>
 local _exe_cache = {}
@@ -290,8 +291,12 @@ function M.probe_python_module(module, on_done)
     if generation ~= _probe_generation then return end
     _exe_cache[cache_key] = result
     _probe_waiting[module] = nil
+    -- One caller that raises must not take the answer from those behind it.
     for _, cb in ipairs(waiting) do
-      cb(result)
+      local ok, err = pcall(cb, result)
+      if not ok then
+        notify.error(("probe callback for %s failed: %s"):format(module, tostring(err)))
+      end
     end
   end
 
