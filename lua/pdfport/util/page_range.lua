@@ -20,7 +20,7 @@ function M.parse(input)
     local a, b = part:match("^(%d+)%s*-%s*(%d+)$")
     if a and b then
       a, b = tonumber(a), tonumber(b)
-      if a and b and a <= b then
+      if a and b and a >= 1 and a <= b then
         for p = a, b do
           if not seen[p] then
             seen[p] = true
@@ -29,9 +29,10 @@ function M.parse(input)
         end
       end
     else
-      local n = tonumber(part)
-      if n then
-        n = math.floor(n)
+      -- Digits only: tonumber() also reads "nan" (which cannot key a table),
+      -- "inf" and "-3", none of them a page.
+      local n = part:match("^%d+$") and tonumber(part)
+      if n and n >= 1 then
         if not seen[n] then
           seen[n] = true
           pages[#pages + 1] = n
