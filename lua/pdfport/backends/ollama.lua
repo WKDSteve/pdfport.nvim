@@ -318,7 +318,20 @@ function M.extract(path, opts)
     end
   end
 
-  vim.schedule(process_next)
+  if opts.max_pages and not (requested and #requested > 0) then
+    -- `max_pages` is a limit, not a page count: pdftotext and pdftoppm fail on a page the document does not have, and
+    -- that would throw away the pages it does have. Without `pdfinfo` the limit stands as it is.
+    require("pdfport.util.page_count").count(path, function(total)
+      if total and total > 0 then
+        for i = #pages, total + 1, -1 do
+          pages[i] = nil
+        end
+      end
+      process_next()
+    end)
+  else
+    vim.schedule(process_next)
+  end
   return nil
 end
 

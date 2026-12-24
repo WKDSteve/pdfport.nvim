@@ -283,6 +283,28 @@ return function(H)
     H.match(implicit.error, "only page 1 of 3", "that says what was left out")
     H.eq(implicit.pages_processed, 1, "and reports the one page it did")
 
+    -- `max_pages` is a limit: a shorter document ends where it ends, instead of failing on a page it does not have.
+    page_count.count = function(_, cb)
+      vim.schedule(function()
+        cb(2)
+      end)
+    end
+    local limited
+    ollama.extract("/tmp/missing.pdf", {
+      model = "llama3.2",
+      max_pages = 5,
+      __callback = function(result)
+        limited = result
+      end,
+    })
+    vim.wait(3000, function()
+      return limited ~= nil
+    end, 20)
+    page_count.count = real_count
+    H.eq(limited and limited.status, "ok", "a document shorter than max_pages is extracted")
+    H.eq(limited.pages_processed, 2, "with the pages it has")
+    H.eq(#ollama_requests, 4, "and no question about a page it does not have")
+
     -- No text, no question: the model would answer about nothing, and that answer would be passed off as the page.
     for _, case in ipairs({
       {
@@ -308,7 +330,7 @@ return function(H)
       H.match(failed and failed.error or "", case[2], "that names the reason")
     end
     vim.system = real_system
-    H.eq(#ollama_requests, 2, "and nothing was asked")
+    H.eq(#ollama_requests, 4, "and nothing was asked")
   end)
 
   -- ------------------------------------------- 3. page selection is not silently dropped
