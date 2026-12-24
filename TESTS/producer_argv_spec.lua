@@ -419,6 +419,31 @@ return function(H)
   end, soffice_deps("/opt/lo/program/soffice"))
 
   with_producer("pdfport.producers.soffice", {}, function(producer, rec)
+    -- The target on another file system than the cache (a USB stick, `/tmp` as tmpfs): a rename answers EXDEV.
+    local output = soffice_dir .. "/other-disk.pdf"
+    vim.fn.writefile({ "old" }, output)
+    rec.on_call = function(argv)
+      local at = H.index_of(argv, "--outdir")
+      vim.fn.writefile({ "%PDF-1.4 fake" }, argv[at + 1] .. "/report.pdf")
+    end
+    local uv = vim.uv or vim.loop
+    local real_rename = uv.fs_rename
+    uv.fs_rename = function(from, to) ---@diagnostic disable-line: duplicate-set-field
+      if vim.fs.dirname(from) ~= vim.fs.dirname(to) then
+        return nil, "EXDEV: cross-device link not permitted", "EXDEV"
+      end
+      return real_rename(from, to)
+    end
+    local ran, got =
+      pcall(create, producer, { inputs = { "/office/report.docx" }, output = output })
+    uv.fs_rename = real_rename
+    H.ok(ran, tostring(got))
+    H.eq(ran and got.status, "ok", "a target on another file system is written too")
+    H.eq(vim.fn.readfile(output)[1], "%PDF-1.4 fake", "with the new content")
+    H.eq(vim.fn.filereadable(output .. ".part"), 0, "and no part file stays behind")
+  end, soffice_deps("/opt/lo/program/soffice"))
+
+  with_producer("pdfport.producers.soffice", {}, function(producer, rec)
     -- Exit 0 but nothing written: soffice reports success for inputs it
     -- silently declines, so the producer has to check rather than trust it.
     local got = create(producer, {

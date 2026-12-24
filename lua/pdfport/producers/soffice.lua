@@ -35,6 +35,21 @@ local M = {
 }
 
 ---@internal
+--- `fs_rename` cannot leave a file system (EXDEV), and the cache directory and the target often are on two: a USB
+--- stick, a network mount, `/tmp` as tmpfs. Then a copy beside the target is renamed over it, so the target is never
+--- half written.
+---@param from string
+---@param to string
+---@return boolean moved
+local function move(from, to)
+  if uv.fs_rename(from, to) then return true end
+  local part = to .. ".part"
+  if uv.fs_copyfile(from, part) and uv.fs_rename(part, to) then return true end
+  uv.fs_unlink(part)
+  return false
+end
+
+---@internal
 --- The binary, resolved through `lib.nvim.deps.require_tool`: this plugin's own `soffice` declaration in
 --- `docs/install.json` is the single source of truth that `M.available()`, `M.create()` and
 --- `pdfport.health` all resolve through. `silent`: a miss is reported by the callers (the result's
@@ -128,8 +143,7 @@ function M.create(req)
           error = "soffice: conversion reported success but no output file was found",
         }
       else
-        local ok_rename = uv.fs_rename(produced, req.output)
-        if ok_rename then
+        if move(produced, req.output) then
           result =
             { status = "ok", path = req.output, producer = "soffice", pages = nil, error = nil }
         else
