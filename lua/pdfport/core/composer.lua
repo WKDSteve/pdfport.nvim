@@ -122,6 +122,22 @@ local function default_output(inputs, explicit_output)
   return stem .. ".pdf"
 end
 
+---@internal Whether `path` holds a file this run wrote. An exit code alone does not say so: Chrome
+---exits 0 when it may not write the output. `before` is the stat from before the run; a file that
+---is still exactly that one is the result of an earlier run (or somebody else's), not of this one.
+---@param path string
+---@param before uv.fs_stat.result|nil
+---@return boolean
+local function was_written(path, before)
+  local now = uv.fs_stat(path)
+  if not now or now.size == 0 then return false end
+  return not before
+    or now.size ~= before.size
+    or now.ino ~= before.ino
+    or now.mtime.sec ~= before.mtime.sec
+    or now.mtime.nsec ~= before.mtime.nsec
+end
+
 ---@internal Per-kind producer fallback chain, mirroring resolver.build_chain.
 ---@param kind PdfPort.InputKind
 ---@param requested PdfPort.ProducerId|nil
@@ -280,8 +296,8 @@ function M.create(opts, callback)
     end
   end
 
-  local output, conflict_err, claimed =
-    resolve_conflict(default_output(inputs, opts.output), opts.on_conflict or "overwrite")
+  local wanted = require("pdfport.util.path").absolute(default_output(inputs, opts.output))
+  local output, conflict_err, claimed = resolve_conflict(wanted, opts.on_conflict or "overwrite")
   if not output then
     vim.schedule(function()
       callback(err_result(conflict_err or "pdfport: output path conflict", producer.id))
@@ -319,6 +335,24 @@ function M.create(opts, callback)
       end
       inner_callback(result)
     end
+  end
+
+  -- Installed last, so it sees the producer's answer first: for every producer, a success without
+  -- a written file is an error.
+  local before = uv.fs_stat(output)
+  local settled_callback = callback
+  callback = function(result)
+    if result then
+      local said = vim.trim(result.stderr or "")
+      result.stderr = nil
+      if result.status == "ok" and not was_written(output, before) then
+        local message =
+          string.format("pdfport: %s reported success but did not write %s", producer.id, output)
+        if said ~= "" then message = message .. ": " .. said end
+        result = err_result(message, producer.id)
+      end
+    end
+    settled_callback(result)
   end
 
   local cfg_create = (_config and _config.create_opts) or {}

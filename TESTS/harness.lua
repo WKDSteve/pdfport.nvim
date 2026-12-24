@@ -270,7 +270,8 @@ function H.fake_backend(id, available, on_extract)
 end
 
 --- A minimal valid producer, for composer/producer-registry tests that must
---- not depend on any real PDF-creation tool being installed on the host.
+--- not depend on any real PDF-creation tool being installed on the host. It
+--- writes its output, as a real one does: the composer checks for the file.
 ---@param id string
 ---@param available boolean
 ---@param accepts PdfPort.InputKind[]|nil  # default { "image" }
@@ -283,6 +284,7 @@ function H.fake_producer(id, available, accepts)
       return available
     end,
     create = function(req)
+      vim.fn.writefile({ "%PDF-1.4 " .. id }, req.output)
       return {
         status = "ok",
         path = req.output,

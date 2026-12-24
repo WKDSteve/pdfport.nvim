@@ -62,6 +62,10 @@ print-to-pdf via any Chromium-family browser
 (`platform.first_available({ "chromium", "chromium-browser",
 "google-chrome", "chrome", "msedge" })`).
 
+A browser that may not write the output still exits 0. For every producer a
+success therefore needs the file: when it is missing, empty, or unchanged
+since before the run, `create()` and `merge()` answer with an error.
+
 - **Module:** `lua/pdfport/producers/chromium.lua`
 - **Accepts:** `html`
 - **Requires:** a Chromium-family browser on PATH

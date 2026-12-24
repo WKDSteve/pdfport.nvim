@@ -47,4 +47,16 @@ function M.canonical(path)
   return abs
 end
 
+---`path` as an absolute one, in the caller's own spelling when it already is that.
+---
+---For an output: the program that writes it may have another current folder than the editor
+---(headless Chrome does), and the editor's own can change before the program starts.
+---@param path string
+---@return string
+function M.absolute(path)
+  if type(path) ~= "string" or path == "" then return path end
+  if path:match("^[/\\]") or path:match("^%a:[/\\]") then return path end
+  return vim.fn.fnamemodify(path, ":p")
+end
+
 return M

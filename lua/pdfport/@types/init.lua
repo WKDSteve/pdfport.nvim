@@ -163,6 +163,7 @@
 ---@field producer PdfPort.ProducerId
 ---@field pages integer|nil
 ---@field error string|nil
+---@field stderr? string  # From a producer only: what its tool said on a clean exit, for the error when no file was written; the caller never gets it
 
 ---@class PdfPort.InternalCreateOpts : PdfPort.CreateOpts
 ---@field inputs string[]

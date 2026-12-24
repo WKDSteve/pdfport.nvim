@@ -82,12 +82,16 @@ function M.create(req)
   -- fragment or query of the URL, and Chrome would print a different page.
   local input_url = vim.uri_from_fname(vim.fn.fnamemodify(req.inputs[1], ":p"))
 
+  -- Absolute like the input: the browser resolves a relative path against a folder of its own, may
+  -- not write there, says so on stderr only and still exits 0.
+  local output = require("pdfport.util.path").absolute(req.output)
+
   local argv = {
     browser,
     "--headless",
     "--disable-gpu",
     "--no-pdf-header-footer",
-    "--print-to-pdf=" .. req.output,
+    "--print-to-pdf=" .. output,
     input_url,
   }
 
@@ -106,10 +110,11 @@ function M.create(req)
     elseif spawn_result.ok then
       result = {
         status = "ok",
-        path = req.output,
+        path = output,
         producer = "chromium",
         pages = nil,
         error = nil,
+        stderr = spawn_result.stderr,
       }
     else
       result = {
