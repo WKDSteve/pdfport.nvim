@@ -19,7 +19,8 @@ local M = {}
 ---@param opts PdfPort.OpenOpts
 ---@return nil
 function M.render(result, opts)
-  local lines = vim.split(result.text or "", "\n", { plain = true })
+  -- pdftotext and the Python backends end lines with CRLF on Windows.
+  local lines = vim.split(((result.text or ""):gsub("\r\n", "\n")), "\n", { plain = true })
   local ft = (result.format == "markdown") and "markdown" or "text"
 
   local scratch_opts = vim.tbl_extend("force", {

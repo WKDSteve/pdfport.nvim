@@ -44,7 +44,7 @@ function M.previewer(opts)
       if not vim.api.nvim_buf_is_valid(bufnr) then return end
 
       local function write(text, ft)
-        local lines = vim.split(text, "\n", { plain = true })
+        local lines = vim.split((text:gsub("\r\n", "\n")), "\n", { plain = true })
         vim.bo[bufnr].modifiable = true
         vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
         vim.bo[bufnr].filetype = ft or "text"
@@ -93,7 +93,7 @@ function M.filetype_hook(filepath, bufnr, _)
     __callback = function(result)
       if not vim.api.nvim_buf_is_valid(bufnr) then return end
       local text = result.text or ("-- pdfport error: " .. (result.error or "unknown") .. " --")
-      local lines = vim.split(text, "\n", { plain = true })
+      local lines = vim.split((text:gsub("\r\n", "\n")), "\n", { plain = true })
       vim.bo[bufnr].modifiable = true
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
       vim.bo[bufnr].filetype = "markdown"
