@@ -291,7 +291,7 @@ function M.extract(path, opts)
         local started, start_err = pcall(
           vim.system,
           pdftotext_argv,
-          spawn_env.opts({ text = true }),
+          spawn_env.opts({ text = true, timeout = opts.timeout_ms or 30000 }),
           function(res)
             -- Off the main loop here; query_ollama and the result handling below
             -- both touch Neovim state.
