@@ -12,7 +12,7 @@ is the short version of all of it.
 | [quickstart.md](quickstart.md) | The first thing to run after installing |
 | [what-you-get.md](what-you-get.md) | The full command/API surface at a glance |
 | [configuration.md](configuration.md) | Every option `setup()` takes |
-| [health.md](health.md) | The ten `:checkhealth pdfport` sections, and which findings are actually problems |
+| [health.md](health.md) | The eleven `:checkhealth pdfport` sections, and which findings are actually problems |
 
 ## Using it
 
