@@ -333,9 +333,8 @@ return function(H)
     with_platform({ windows = true }, { ["explorer.exe"] = true }, function(platform)
       H.eq(platform.os(), "windows", "Windows is detected")
       H.falsy(platform.is_wsl(), "and is not WSL")
-      -- Never a bare `start`: that is a cmd.exe built-in, not something
-      -- libuv or jobstart can spawn without a shell.
-      H.eq(platform.open_cmd(), "explorer.exe", "the OS opener on Windows is explorer.exe")
+      H.ok(platform.open_cmd():find("lib.nvim", 1, true), "lib.nvim chooses the opener on Windows")
+      H.falsy(platform.open_cmd():find(".exe", 1, true), "so no program is named")
     end)
 
     with_platform({ macos = true }, {}, function(platform)
@@ -348,12 +347,12 @@ return function(H)
       H.eq(platform.open_cmd(), "xdg-open", "with xdg-open as the opener")
     end)
 
-    -- WSL reports as Linux for tool purposes but must still answer is_wsl(),
-    -- which is what picks wsl-open over xdg-open.
-    with_platform({ wsl = true }, { ["wsl-open"] = true }, function(platform)
+    -- WSL reports as Linux for tool purposes but must still answer is_wsl():
+    -- lib.nvim opens files with a program of Windows there.
+    with_platform({ wsl = true }, {}, function(platform)
       H.eq(platform.os(), "linux", "WSL counts as linux for tool detection")
       H.ok(platform.is_wsl(), "while still reporting itself as WSL")
-      H.eq(platform.open_cmd(), "wsl-open", "and falls through to wsl-open")
+      H.ok(platform.open_cmd():find("lib.nvim", 1, true), "and lib.nvim chooses the opener")
     end)
 
     with_platform({}, {}, function(platform)

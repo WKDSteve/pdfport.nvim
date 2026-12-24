@@ -3,10 +3,8 @@
 ---@description
 --- Dispatch is delegated to lib.nvim.cross.open_default — the shared helper
 --- that already handles Windows/WSL/macOS/Linux correctly, including the
---- `cmd.exe /C start` quoting/tokenizing hazard (it uses `explorer.exe` on
---- native Windows, never a bare `start`, which is a cmd.exe built-in and not
---- an executable jobstart/libuv could spawn without a shell). It spawns the
---- viewer detached, so it outlives Neovim.
+--- `cmd.exe /C start` quoting/tokenizing hazard (which program opens the file
+--- there is its decision). It spawns the viewer detached, so it outlives Neovim.
 
 local M = {}
 local open_default = require("lib.nvim.cross.open_default")
