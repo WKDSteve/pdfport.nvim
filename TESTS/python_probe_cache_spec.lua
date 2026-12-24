@@ -117,5 +117,39 @@ return function(H)
     H.eq(platform.python_module_cached("json"), nil, "and from memory")
   end)
 
+  -- An interpreter that starts but cannot be followed to a file, as the Store's Python on Windows (an app execution
+  -- alias). A link to nowhere looks the same: no stat, no realpath, only the link itself.
+  local alias = dir .. "/alias-python"
+  local function point_to(target)
+    vim.uv.fs_unlink(alias)
+    return vim.uv.fs_symlink(dir .. "/" .. target, alias)
+  end
+  if point_to("python-3.13") then
+    local executable = require("lib.nvim.cross.executable")
+    local real_path = executable.path
+    executable.path = function()
+      return alias
+    end
+    local ok, err = pcall(function()
+      with_platform(function(platform)
+        platform.has_python_module("json")
+        local entry = disk().json
+        H.ok(entry, "a hit of an alias is remembered")
+        H.match(entry and entry.exe or "", "python%-3%.13$", "under the target of the link")
+      end)
+      with_platform(function(platform)
+        H.eq(platform.python_module_cached("json"), true, "and known after a restart")
+      end)
+      point_to("python-3.14")
+      with_platform(function(platform)
+        H.eq(platform.python_module_cached("json"), nil, "another version behind it discards it")
+      end)
+    end)
+    executable.path = real_path
+    H.ok(ok, tostring(err))
+  else
+    print("note: no right to make symlinks, the alias part is not checked")
+  end
+
   vim.fn.delete(dir, "rf")
 end

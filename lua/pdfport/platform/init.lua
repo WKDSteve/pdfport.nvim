@@ -113,16 +113,20 @@ local function mtime_of(p)
   return st and st.mtime.sec or nil
 end
 
+--- The resolved interpreter and its mtime. The Python of the Microsoft Store is an app execution alias: it can be
+--- started, but neither `exepath()` nor `fs_stat()` read it, only the link itself is readable. Its target names the
+--- version, so an update changes it.
 ---@return string|nil exe, integer|nil mtime
 local function interpreter_identity()
   local py = M.python()
-  if not py then return nil end
-  local full = vim.fn.exepath(py)
-  if full == "" then return nil end
-  full = vim.uv.fs_realpath(full) or full
-  local mt = mtime_of(full)
-  if not mt then return nil end
-  return full, mt
+  local full = py and require("lib.nvim.cross.executable").path(py)
+  if not full then return nil end
+  local real = vim.uv.fs_realpath(full)
+  local mt = real and mtime_of(real)
+  if real and mt then return real, mt end
+  local link = vim.uv.fs_lstat(full)
+  if not link then return nil end
+  return vim.uv.fs_readlink(full) or full, link.mtime.sec
 end
 
 ---@param module string
