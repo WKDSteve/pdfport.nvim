@@ -80,7 +80,7 @@ function M.create(req)
   -- everywhere the same way.
   -- Percent-encoded: a "#" or "?" in a file name would otherwise start the
   -- fragment or query of the URL, and Chrome would print a different page.
-  local input_url = vim.uri_from_fname(vim.fn.fnamemodify(req.inputs[1], ":p"))
+  local input_url = require("lib.nvim.uri").from_fname(vim.fn.fnamemodify(req.inputs[1], ":p"))
 
   -- Absolute like the input: the browser resolves a relative path against a folder of its own, may
   -- not write there, says so on stderr only and still exits 0.
