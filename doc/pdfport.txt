@@ -60,6 +60,10 @@ Pass a table to |pdfport.setup()|.  All keys are optional.
     max_pages        integer?  Pages to extract (nil = all; ollama and tesseract
                                process page 1 only when neither pages nor
                                max_pages is given)
+    pages            integer[]? Page list for every extraction that names none
+    prompt           string?   Extraction prompt of claude/gemini/ollama
+    model            string?   Model of claude/gemini/ollama, whichever runs;
+                               comes before ollama_model
     timeout_ms       integer?  Per-backend timeout in ms (default: unset, each
                                backend applies its own: 30 s / 60 s / 120 s)
     cache            boolean   Cache successful extractions across sessions,
@@ -68,6 +72,10 @@ Pass a table to |pdfport.setup()|.  All keys are optional.
     mode             string    "buffer"|"float"|"terminal"|"system"
     split            string    "vsplit"|"split"|"tab"|"current"
     focus            boolean   Focus the output window (default: true)
+    pages            integer[]? Pages terminal mode shows when the call names
+                               none (default: page 1)
+    float_opts       table?    Float mode: width, height, row, col, border,
+                               title, title_pos
   render_opts.terminal_tool         string   "chafa"|"kitty"|"imgcat" (default: the
                                              best one found)
   render_opts.terminal_dpi          integer  pdftoppm DPI, terminal mode (default: 216)
@@ -78,6 +86,9 @@ Pass a table to |pdfport.setup()|.  All keys are optional.
     margin           string    Default: "20mm"
     dpi              integer   Image path only (default: 300)
     fit              string    "contain"|"fill"|"native" (default: "contain")
+    title            string?   pandoc only (markdown/text): document title
+    toc              boolean?  pandoc only: adds a table of contents
+    template         string?   pandoc only: template file (--template)
     timeout_ms       integer   Per-producer timeout in ms (default: 60000)
   create_chain       table     Per input-kind producer fallback chain
                                (default: image = { "img2pdf", "magick" },
