@@ -28,6 +28,11 @@ local SIZES = {
   tabloid = { 279.4, 431.8 },
 }
 
+---The names `page_size` knows, in the order completion offers them.
+---@type string[]
+M.SIZE_NAMES =
+  { "A4", "A5", "A3", "A6", "A2", "A1", "A0", "B4", "B5", "Letter", "Legal", "Tabloid" }
+
 ---@internal
 local MM_PER = { mm = 1, cm = 10, ["in"] = 25.4, pt = 25.4 / 72 }
 
@@ -117,10 +122,11 @@ end
 
 ---The layout of one call, nil when none of the options is set. `false` counts as not set, so that
 ---a call can switch off a value from `setup()`.
----@param opts table
+---@param opts table  the options of the call over those of `setup()`
+---@param per_call? table  the options of the call alone, so that a message can say what comes from `setup()`
 ---@return PdfPort.PageLayout|nil layout
 ---@return string? error_msg
-function M.parse(opts)
+function M.parse(opts, per_call)
   local layout = {}
   for _, key in ipairs(M.KEYS) do
     local value = opts[key]
@@ -136,7 +142,11 @@ function M.parse(opts)
 
   local size, margin = layout.page_size, layout.margin
   if size and margin and 2 * margin >= math.min(size.width, size.height) then
-    return nil, "option 'margin' leaves no room on the page"
+    local function named(key)
+      local origin = per_call and per_call[key] == nil and " from setup()" or ""
+      return ("%s = %s%s"):format(key, vim.inspect(opts[key]), origin)
+    end
+    return nil, ("%s leaves no room on the page (%s)"):format(named("margin"), named("page_size"))
   end
   return layout
 end
