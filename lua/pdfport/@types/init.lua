@@ -135,7 +135,7 @@
 ---@class PdfPort.ProducerCapabilities
 ---@field batch boolean      # Multiple inputs → one document
 ---@field lossless boolean   # Embeds source data unchanged
----@field styling boolean    # Page size/margin/template are honored
+---@field styling boolean    # The output can be styled: pandoc takes `opts.template`, weasyprint follows the HTML's own CSS
 ---@field toc boolean        # Can generate a table of contents
 ---@field remote boolean     # Requires network access
 
@@ -149,10 +149,6 @@
 ---@field on_conflict? "overwrite"|"suffix"|"error"
 ---@field opts? PdfPort.CreateOpts
 ---@field __callback? fun(result: PdfPort.CreateResult): nil
----@field page_size? string
----@field margin? string
----@field dpi? integer
----@field fit? "contain"|"fill"|"native"
 ---@field title? string
 ---@field toc? boolean
 ---@field template? string

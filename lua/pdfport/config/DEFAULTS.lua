@@ -42,10 +42,6 @@ return function()
       terminal_size_ratio = { width = 0.9, height = 0.8 },
     },
     create_opts = {
-      page_size = "A4",
-      margin = "20mm",
-      dpi = 300,
-      fit = "contain",
       timeout_ms = 60000,
     },
     -- Per input-kind producer fallback chain for pdfport.create().

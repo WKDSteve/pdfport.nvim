@@ -37,10 +37,11 @@ window no longer exists).
 
 Centered floating window via `lib.nvim.window.make_scratch` — 80%
 width/height, rounded border, read-only scratch buffer, `q`/`<Esc>` to
-close (`nice_quit`). Title shows the PDF's filename. `opts.float_opts` (rarely
-populated by any caller) merges onto the scratch opts for the fields
-`make_scratch` directly supports (width/height/row/col/border/title/
-title_pos) — not an arbitrary `nvim_open_win` override passthrough.
+close (`nice_quit`). Title shows the PDF's filename. `float_opts`
+(`render_opts.float_opts` in `setup()`, or per call) merges onto the scratch
+opts for the fields `make_scratch` directly supports (width/height/row/col/
+border/title/title_pos) — not an arbitrary `nvim_open_win` override
+passthrough.
 
 Used for a quick look without touching the window layout; the `:PdfPort`
 interactive picker and `:PdfPort float` both prompt for a page range first

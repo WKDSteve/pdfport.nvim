@@ -3,13 +3,10 @@
 ---@description
 --- Delegates window/buffer creation to lib.nvim.window.make_scratch (same
 --- 80% centered float, rounded border, nofile/read-only scratch buffer,
---- q/<Esc>-to-close via nice_quit). opts.float_opts (declared in
---- PdfPort.OpenOpts but never populated by any caller today) is merged onto
---- the make_scratch opts for the fields it directly supports
---- (width/height/row/col/border/title/title_pos); truly arbitrary
---- nvim_open_win overrides are not passed through, unlike the old
---- vim.tbl_deep_extend — no real caller uses float_opts today, so this is
---- a narrowing with no observed behavioral impact.
+--- q/<Esc>-to-close via nice_quit). opts.float_opts (`render_opts.float_opts`
+--- in setup(), or per call) is merged onto the make_scratch opts for the
+--- fields it directly supports (width/height/row/col/border/title/title_pos);
+--- it is not an arbitrary nvim_open_win override passthrough.
 
 local make_scratch = require("lib.nvim.window.make_scratch")
 

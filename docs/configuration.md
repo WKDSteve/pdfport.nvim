@@ -28,10 +28,6 @@ require("pdfport").setup({
     },
   },
   create_opts = {
-    page_size  = "A4",
-    margin     = "20mm",
-    dpi        = 300,               -- image path only
-    fit        = "contain",         -- "contain"|"fill"|"native"
     title      = nil,               -- pandoc only (markdown/text): document title
     toc        = nil,               -- pandoc only: true adds a table of contents
     template   = nil,               -- pandoc only: template file (--template)
@@ -81,8 +77,10 @@ is reported once via `vim.notify` and stays visible afterwards under
 Keys that describe one call (`extract_opts.path`, `render_opts.path` and
 `.backend_id`, and `create_opts.inputs`, `.text`, `.bufnr`, `.output`,
 `.from`, `.producer_id`, `.on_conflict`, `.opts`) have no effect in
-`setup()`. They are dropped without a notification; only the health section
-names them.
+`setup()`. The same holds for `create_opts.page_size`, `.margin`, `.dpi` and
+`.fit`, which no producer reads: page layout comes from a pandoc `template` or
+from the HTML's own CSS. All of them are dropped without a notification; only
+the health section names them.
 
 ### Progress indicator
 
