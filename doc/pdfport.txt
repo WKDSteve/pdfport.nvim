@@ -55,7 +55,10 @@ Manual: >lua
 Pass a table to |pdfport.setup()|.  All keys are optional.
 
   default_backend    string    "auto" or a backend id (default: "auto")
-  fallback_chain     string[]  Backend ids tried in order for "auto"
+  fallback_chain     string[]  Backend ids tried in order for "auto" (default:
+                               pdftotext, pdfplumber, marker, docling, ollama,
+                               tesseract, claude, gemini). A registered backend
+                               missing from the list is tried after it.
   extract_opts       table
     max_pages        integer?  Pages to extract (nil = all; ollama and tesseract
                                process page 1 only when neither pages nor
@@ -159,7 +162,8 @@ lib.nvim.bindings.usercmd.composer, with <Tab> completion -- .pdf files prioriti
   Open the PDF with the operating system's default application.
 
 :PdfPort terminal [path] [pages=1-3,5]              *:PdfPort-terminal*
-  Rasterize and display the first page as a terminal image.
+  Rasterize and display the first page (or the pages given) as a terminal
+  image.
   Requires pdftoppm and one of: chafa, kitten, imgcat.
   Prompts for a page range first (blank = page 1; <Esc> cancels). With
   pages= there is no prompt.
@@ -204,6 +208,11 @@ require("pdfport").open({opts}, {on_error}, {on_done})
     split       string?   "vsplit"|"split"|"tab"|"current"
     focus       boolean?  Focus the output window
     pages       integer[]? Page numbers to include
+
+                                                   *pdfport.config()*
+require("pdfport").config()
+  A copy of the active configuration, with claude_api_key and gemini_api_key
+  redacted.
 
                                                 *pdfport.pick_open()*
 require("pdfport").pick_open({path}, {opts})
@@ -443,6 +452,7 @@ Reports:
   - Integration status (neo-tree, nvim-tree, oil.nvim, telescope, fzf-lua, which-key)
   - Declared tools inventory (docs/install.json, via lib.nvim.deps)
   - Live registry: all registered backends and producers with available() result
+  - Configuration: unknown, mistyped or ignored setup() options
 
 ==============================================================================
 vim:tw=78:ts=8:ft=help:norl:
