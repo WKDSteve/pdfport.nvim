@@ -457,6 +457,7 @@ return function(H)
         vim.wait(1000, function()
           return calls > 0
         end, 5)
+        H.eq(calls, 1, "a cache hit is answered")
         H.eq(#handles, 2, "a cache hit creates no indicator at all")
       end)
     end)
