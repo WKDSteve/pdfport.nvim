@@ -20,6 +20,16 @@ return function(H)
   local function answer()
     table.remove(answers, 1)(H.tempfile("-page.png"), nil)
   end
+  --- Answer while the user is in `mode`.
+  local function answer_in(mode)
+    local get_mode = api.nvim_get_mode
+    api.nvim_get_mode = function()
+      return { mode = mode, blocking = false }
+    end
+    local answered, why = pcall(answer)
+    api.nvim_get_mode = get_mode
+    if not answered then error(why, 0) end
+  end
   local function reset()
     if not api.nvim_win_is_valid(asked) then
       vim.cmd("botright new")
@@ -53,6 +63,24 @@ return function(H)
     H.eq(api.nvim_get_current_buf(), jobs[1].buf, "and its window is the current one")
     answer()
     H.eq(api.nvim_get_current_buf(), jobs[2].buf, "page 1 having the focus is no moving on")
+
+    -- a `TermOpen` autocommand with `startinsert` leaves the user in terminal mode in page 1
+    reset()
+    terminal.render({}, { path = "/docs/a.pdf", pages = { 1, 2 } })
+    answer()
+    H.eq(api.nvim_get_current_buf(), jobs[1].buf)
+    answer_in("t")
+    H.eq(api.nvim_get_current_buf(), jobs[2].buf, "nor is terminal mode in page 1")
+
+    -- terminal mode in a window that is not a page of the request is moving on
+    reset()
+    vim.cmd("botright vnew")
+    local elsewhere = api.nvim_get_current_win()
+    api.nvim_set_current_win(asked)
+    terminal.render({}, { path = "/docs/a.pdf" })
+    api.nvim_set_current_win(elsewhere)
+    answer_in("t")
+    H.eq(api.nvim_get_current_win(), elsewhere, "terminal mode elsewhere keeps the focus")
 
     -- gone to another window
     reset()
@@ -96,13 +124,7 @@ return function(H)
     -- typing in the window it was asked in
     reset()
     terminal.render({}, { path = "/docs/a.pdf" })
-    local get_mode = api.nvim_get_mode
-    api.nvim_get_mode = function()
-      return { mode = "i", blocking = false }
-    end
-    local answered, why = pcall(answer)
-    api.nvim_get_mode = get_mode
-    if not answered then error(why, 0) end
+    answer_in("i")
     H.eq(api.nvim_get_current_win(), asked, "who is typing keeps the focus")
   end)
 
