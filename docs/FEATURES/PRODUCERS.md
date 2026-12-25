@@ -15,6 +15,39 @@ input kind, write a new PDF — img2pdf, magick, pandoc, weasyprint, chromium,
 soffice) and three **merge** producers (accept `"pdf"`, combine several into
 one — qpdf, pdftk, ghostscript).
 
+## Page options
+
+What each producer does with `page_size`, `margin`, `dpi` and `fit` (values:
+[configuration.md](../configuration.md#page-options)). "no": the option is named
+in a warning and the PDF is made without it.
+
+| Producer | `page_size` | `margin` | `dpi` | `fit` |
+| --- | --- | --- | --- | --- |
+| img2pdf | `--pagesize` | `--border` | `--imgsize`: pixels per inch on the page | `--fit into`/`fill`; `native`: `--imgsize` |
+| magick | `-extent` | `-extent`/`-border` | `-density`: pixels per inch on the page | `-resize`, `-extent` |
+| pandoc, LaTeX engine | `geometry:paperwidth`/`paperheight` | `geometry:margin` | `--dpi`: inches from pixel sizes | no |
+| pandoc, typst | `papersize`: only a name, portrait | `margin`, through a defaults file | `--dpi`, as above | no |
+| weasyprint | `@page { size }`, user stylesheet | `@page { margin }`, user stylesheet | `--dpi`: highest resolution of the images | no |
+| chromium | no | no | no | no |
+| soffice | no | no | `MaxImageResolution`: 75, 150, 300, 600 or 1200 | no |
+| qpdf, pdftk | no | no | no | no |
+| ghostscript | `-dDEVICEWIDTHPOINTS`/`-dDEVICEHEIGHTPOINTS`, `-dPDFFitPage` | no | `-d...ImageResolution`: highest resolution of the images | `contain` only |
+
+- **`fit` needs `page_size`.** Without a page there is nothing to fit into.
+- **img2pdf** embeds the pixels unchanged. With `page_size` it takes `dpi` only
+  together with `fit = "native"`, and `margin` only with `contain`. A photo that
+  is turned by its EXIF data turns its page too: A5 comes out as A5 landscape.
+- **magick** resamples to `dpi`, 300 when only `page_size` is set. `margin`
+  needs `page_size` or `dpi`, `native` needs `dpi`.
+- **pandoc** with a `template` of your own: size and margin are the template
+  variables above, a template that does not use them ignores them.
+- **weasyprint**: the two rules are `!important`, so they win over the `@page`
+  of the document. `--dpi` needs a weasyprint that has the switch.
+- **chromium** follows the `@page { size; margin }` of the HTML; its command
+  line has no switch for the page. **soffice** prints the page the document
+  defines. The JSON form of the export filter needs LibreOffice 7.4 or later.
+- **ghostscript** turns a landscape page to fit a portrait one.
+
 ## img2pdf creation producer
 
 Wraps `img2pdf` (`pip install img2pdf`) — lossless, no recompression. First
@@ -124,5 +157,13 @@ concatenating exactly.
 Any Lua table shaped like `{ id, accepts, available(), create(req) }` can be
 registered via `pdfport.register_producer()`, participating in the same
 per-kind fallback chain as the nine builtins.
+
+A producer that applies page options says so with
+`page_options = { page_size = true, margin = "why not", ... }`. It finds the
+checked values in `req.page_layout` (sizes in mm); an option that is not `true`
+is named in a warning. The optional `page_args(layout, inputs)` returns
+`{ args, ignored, file }`: words for the command line (handed to `create` as
+`req.page_args`), reasons for a combination it cannot apply, and a temporary
+file to remove after the run.
 
 - **Module:** `lua/pdfport/init.lua` (`M.register_producer`), `lua/pdfport/core/registry.lua` (`M.register_producer`), `lua/pdfport/producers/init.lua` (`M.load_custom`)

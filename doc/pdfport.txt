@@ -82,6 +82,11 @@ Pass a table to |pdfport.setup()|.  All keys are optional.
   render_opts.terminal_size_ratio   table    { width, height } fraction of editor size
                                              used by the terminal image (default: 0.9/0.8)
   create_opts        table     Options for pdfport.create() (see |pdfport-producers|)
+    page_size        string?   "A5", "A5 landscape", "148mm x 210mm"; no default
+                               (see |pdfport-page-options|, also for the next three)
+    margin           string?   One length for all sides: "20mm"
+    dpi              integer?  Image resolution, 1 to 2400
+    fit              string?   "contain"|"fill"|"native", with page_size
     title            string?   pandoc only (markdown/text): document title
     toc              boolean?  pandoc only: adds a table of contents
     template         string?   pandoc only: template file (--template)
@@ -258,13 +263,40 @@ require("pdfport").create({opts})
                            using inputs; required with text/bufnr
     producer_id  string?   Specific producer; nil = use create_chain
     on_conflict  string?   "overwrite"|"suffix"|"error" (default: "overwrite")
-    opts         table?    title/toc/template/timeout_ms
+    opts         table?    page_size/margin/dpi/fit/title/toc/template/timeout_ms
     __callback   function? Called as callback(result: PdfPort.CreateResult);
                            default notifies success/failure
 
   text/bufnr inputs are materialized to a temp file via util/tmpfile.lua
   first and cleaned up again once the result callback has fired — producers
   only ever see a real path either way.
+
+                                                      *pdfport-page-options*
+  Page options, in {opts}.opts or in create_opts of setup(). Unset, the tool
+  decides. `false` in a call switches off the value of setup().
+
+    page_size    A0-A6, B4, B5, Letter, Legal, Tabloid, optionally followed by
+                 "landscape", or width x height with units (mm, cm, in, pt)
+    margin       One length for all sides
+    dpi          Whole number, 1 to 2400
+    fit          "contain" (default with page_size), "fill" (covers the page,
+                 cuts the rest off), "native" (keeps the image's size)
+
+  Applied by:
+                 page_size  margin  dpi  fit
+    img2pdf      yes        yes     yes  yes
+    magick       yes        yes     yes  yes
+    pandoc       yes        yes     yes  no     typst: paper name, portrait
+    weasyprint   yes        yes     yes  no
+    chromium     no         no      no   no     use @page in the HTML's CSS
+    soffice      no         no      yes  no     75, 150, 300, 600, 1200
+    qpdf, pdftk  no         no      no   no
+    ghostscript  yes        no      yes  "contain" only
+
+  An invalid value is an error, nothing is started. An option (or a combination)
+  the producer cannot apply is named in a warning and the PDF is made without it;
+  a value from setup() is named once per session. The details per tool are in
+  docs/FEATURES/PRODUCERS.md.
 
   PdfPort.CreateResult fields:
     status      "ok"|"error"|"partial"
@@ -287,6 +319,8 @@ require("pdfport").register_producer({producer})
     accepts     string[]  Input kinds this producer handles
     available   function  Returns true when the producer is usable
     create      function  function(req) — must call req.__callback
+    page_options table?   Which of page_size/margin/dpi/fit it applies: true, or
+                          the reason why not; values in req.page_layout (mm)
 
                                                     *pdfport.merge()*
 require("pdfport").merge({opts})
