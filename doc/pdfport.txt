@@ -306,6 +306,14 @@ require("pdfport").create({opts})
   a value from setup() is named once per session. The details per tool are in
   docs/FEATURES/PRODUCERS.md.
 
+  On Windows, when the tool is a batch file (.bat, .cmd), a word with %, ^ or "
+  is not handed to it, because cmd.exe would read it: img2pdf with fit "native"
+  without dpi, magick with fit "fill", soffice with dpi. The call ends with the
+  error "... is a batch file and was not started: ...", no PDF is made and the
+  next producer is not tried. What helps: the tool's .exe on the PATH before the
+  batch file, or dpi along with "native" (img2pdf), "contain" (magick), no dpi
+  (soffice).
+
   PdfPort.CreateResult fields:
     status      "ok"|"error"|"partial"
     path        string?
