@@ -146,14 +146,9 @@ local function dirs_of(names)
   return out
 end
 
----Programs pdfport starts through vim.system, vim.fn.system or jobstart, which resolve a name like `exepath()`
----(the first folder of the PATH with any PATHEXT wins, so the stand-in in front does).
-local EXEPATH_NAMES = { curl = true, ["xdg-open"] = true, chafa = true, ollama = true }
-
 ---Stand-ins for `programs` (`{ name = { stdout = ..., exit_code = ... } }`), first on a PATH that holds only
----them and the folders of poppler (and on Windows the system folder, for cmd.exe). On Windows it raises when a
----kept folder also holds a real `<name>.exe` of a stand-in that pdfport starts through libuv: libuv skips the
----`.cmd` stand-in and would run that one. A browser or LibreOffice of lib.nvim.deps' install paths is never
+---them and the folders of poppler (and on Windows the system folder, for cmd.exe). There a stand-in is a `.cmd`, and
+---pdfport starts it by the path the lookup gives (`platform.program`), the first on the PATH. A browser or LibreOffice of lib.nvim.deps' install paths is never
 ---reached: the stand-in's name is found first (and the install paths are only checked, never started).
 ---@param programs table<string, table>
 ---@return table fake  testing.fake_programs instance, also `_G.fake`
@@ -167,15 +162,6 @@ function S.stand_ins(programs)
     -- sh, printf and the rest of a POSIX stand-in
     for _, d in ipairs({ "/usr/bin", "/bin" }) do
       keep[#keep + 1] = d
-    end
-  end
-  for name in pairs(windows and programs or {}) do
-    for _, d in ipairs(EXEPATH_NAMES[name] and {} or keep) do
-      for _, ext in ipairs({ ".exe", ".com" }) do
-        if vim.fn.filereadable(d .. "/" .. name .. ext) == 1 then
-          error(("sheet: %s/%s%s would run instead of the stand-in"):format(d, name, ext))
-        end
-      end
     end
   end
   local sep = windows and ";" or ":"
@@ -204,36 +190,12 @@ function S.calls(name)
   return require("testing.fake_programs").read(_G.fake.dir, name)
 end
 
----libuv (lib.nvim.cross.uv.spawn_capture, a raw uv.spawn) looks a bare name up as `.exe`/`.com` only, so on
----Windows a `.cmd` stand-in is not found there: the start is made and fails (ENOENT). True where it runs.
----@return boolean
-function S.uv_reaches_stand_ins()
-  return vim.fn.has("win32") == 0
-end
-
----Was the program `prog`, started through libuv, asked at least `n` times? Where libuv reaches the stand-in,
----its recorded calls say so (only those whose first argument matches `first`, a Lua pattern, when given: the
----same program may also be started another way); on Windows, the notification of the failed start does
----(`failed to spawn: <prog>`, lib.nvim.cross.uv.spawn_capture): the start was made, the stand-in only cannot
----answer it.
+---Was the program `prog` started at least `n` times?
 ---@param prog string
 ---@param n? integer  default 1
----@param first? string
 ---@return boolean
-function S.asked(prog, n, first)
-  n = n or 1
-  if S.uv_reaches_stand_ins() then
-    local hits = 0
-    for _, c in ipairs(S.calls(prog)) do
-      if not first or (c.argv[1] or ""):find(first) then hits = hits + 1 end
-    end
-    return hits >= n
-  end
-  local hits = 0
-  for _, m in ipairs(_G.notes or {}) do
-    if m:find("failed to spawn: " .. prog, 1, true) then hits = hits + 1 end
-  end
-  return hits >= n
+function S.asked(prog, n)
+  return #S.calls(prog) >= (n or 1)
 end
 
 return S

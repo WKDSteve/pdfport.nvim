@@ -37,6 +37,7 @@
 ---@field id PdfPort.BackendId
 ---@field name string
 ---@field capabilities PdfPort.BackendCapabilities
+---@field programs? string[]|fun(): string[]  # Programs that get the path of the PDF as an argument (platform.refusal)
 ---@field available fun(): boolean
 ---@field extract fun(path: string, opts: PdfPort.InternalExtractOpts): PdfPort.Result|nil
 
@@ -177,6 +178,8 @@
 ---@field name string
 ---@field accepts PdfPort.InputKind[]
 ---@field capabilities PdfPort.ProducerCapabilities
+---@field programs? string[]|fun(): string[]  # Programs that get the input and output paths as arguments (platform.refusal)
+---@field path_words? fun(paths: string[]): string[]  # What of {output, inputs...} is on its command line, when not just that
 ---@field available fun(): boolean
 ---@field create fun(req: PdfPort.InternalCreateOpts): PdfPort.CreateResult|nil
 

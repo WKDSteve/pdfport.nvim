@@ -262,7 +262,7 @@ function M.dispatch(opts, callback, on_rendered)
   end
 
   local t0 = uv.hrtime()
-  local backend, resolve_err = resolver.resolve(opts.backend_id)
+  local backend, resolve_err = resolver.resolve(opts.backend_id, path)
   if not backend then
     vim.schedule(function()
       callback(err_result(resolve_err or "pdfport: no backend resolved"))

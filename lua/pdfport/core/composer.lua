@@ -164,15 +164,20 @@ end
 
 ---@param kind PdfPort.InputKind
 ---@param requested? PdfPort.ProducerId
+---@param paths? string[]  The output, then the inputs: a producer whose program must not get these is passed over
 ---@return PdfPort.Producer|nil producer
 ---@return string|nil error_msg
-function M.resolve(kind, requested)
-  local chain = build_chain(kind, requested)
+function M.resolve(kind, requested, paths)
+  local chain, refused = build_chain(kind, requested), {}
   for i = 1, #chain do
     local producer = registry.get_producer(chain[i])
     if producer and vim.tbl_contains(producer.accepts, kind) then
       local ok, avail = pcall(producer.available)
-      if ok and avail then return producer, nil end
+      if ok and avail then
+        local reason = paths and require("pdfport.platform").refusal(producer, paths)
+        if not reason then return producer, nil end
+        refused[#refused + 1] = "; " .. reason
+      end
     end
   end
   return nil,
@@ -180,7 +185,7 @@ function M.resolve(kind, requested)
       "pdfport: no available producer for %q. Tried: [%s]",
       kind,
       table.concat(chain, ", ")
-    )
+    ) .. table.concat(refused)
 end
 
 ---@param kind PdfPort.InputKind
@@ -266,7 +271,9 @@ function M.create(opts, callback)
     return
   end
 
-  local producer, resolve_err = M.resolve(kind, opts.producer_id)
+  local wanted = require("pdfport.util.path").absolute(default_output(inputs, opts.output))
+  local paths = vim.list_extend({ wanted }, inputs)
+  local producer, resolve_err = M.resolve(kind, opts.producer_id, paths)
   if not producer then
     vim.schedule(function()
       callback(err_result(resolve_err or "pdfport: no producer resolved"))
@@ -296,7 +303,6 @@ function M.create(opts, callback)
     end
   end
 
-  local wanted = require("pdfport.util.path").absolute(default_output(inputs, opts.output))
   local output, conflict_err, claimed = resolve_conflict(wanted, opts.on_conflict or "overwrite")
   if not output then
     vim.schedule(function()

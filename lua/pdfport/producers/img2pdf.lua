@@ -5,7 +5,7 @@
 --- instead of recompressing it. Install: pip install img2pdf
 
 local platform = require("pdfport.platform")
-local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
+local spawn_capture = require("pdfport.util.spawn")
 
 --- See the note on `Producer` in `@types/init.lua`: declared as a class so
 --- the methods defined below the literal count as implementing it.
@@ -13,6 +13,7 @@ local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
 local M = {
   id = "img2pdf",
   name = "img2pdf",
+  programs = { "img2pdf" },
   accepts = { "image" },
   capabilities = {
     batch = true,

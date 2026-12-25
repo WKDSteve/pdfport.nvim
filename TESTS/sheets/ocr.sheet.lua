@@ -1,7 +1,7 @@
 -- Feature sheet: a user with Tesseract as the backend (a scanned PDF) runs `:PdfPort text`: pdfport rasterizes
 -- page 1 (pdftoppm of poppler, real), hands the PNG to tesseract (a recording stand-in that prints the words)
 -- and, since no page was asked for, says that only page 1 of 2 was read (pdfinfo of poppler, real).
--- On Windows libuv cannot start the `.cmd` stand-in: there the start is made and pdfport reports it failed.
+-- On Windows the stand-in is a `.cmd` and has to run all the same.
 -- Once by hand: real Tesseract reads a scanned page (manual below).
 local S = 'dofile(vim.fn.getcwd() .. "/TESTS/support/sheet.lua")'
 return {
@@ -30,14 +30,12 @@ return {
       note = "tesseract was started on the rasterized page",
     },
     {
-      wait = [[not _G.sheet.uv_reaches_stand_ins()
-        or (_G.sheet.window_with("Scanned words of the page", false) ~= nil and _G.sheet.noted("only page 1 of 2"))]],
+      wait = [[_G.sheet.window_with("Scanned words of the page", false) ~= nil and _G.sheet.noted("only page 1 of 2")]],
       timeout = 10000,
       note = "the OCR text is shown, with the notice that only page 1 of 2 was read",
     },
     {
-      expect = [[not _G.sheet.uv_reaches_stand_ins()
-        or (_G.sheet.calls("tesseract")[1].argv[1]:find("%.png$") ~= nil and _G.sheet.calls("tesseract")[1].argv[2] == "stdout")]],
+      expect = [[_G.sheet.calls("tesseract")[1].argv[1]:find("%.png$") ~= nil and _G.sheet.calls("tesseract")[1].argv[2] == "stdout"]],
       note = "tesseract got the PNG of the page and wrote to stdout",
     },
   },

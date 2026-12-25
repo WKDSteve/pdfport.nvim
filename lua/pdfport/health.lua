@@ -14,13 +14,57 @@ local h_info = health.info or health.report_info
 local ok_platform, platform = pcall(require, "pdfport.platform")
 local ok_registry, registry = pcall(require, "pdfport.core.registry")
 
+---@internal Tools that are on the PATH and must not be started (reported once, not as missing on top).
+---@type table<string, boolean>
+local unusable = {}
+
+---@internal
+---Says when `name` is a batch file (Windows): cmd.exe reads its line, so some files are refused, and one in a folder
+---cmd.exe would take apart is not started at all.
+---@param name string  a name on the PATH, or a path
+---@return boolean usable
+local function check_batch(name)
+  local program, is_batch = platform.program(name)
+  if not is_batch then return true end
+  local line, reason = platform.argv({ name })
+  if not line then
+    h_warn(tostring(reason), { "Put an .exe on the PATH, or move the tool to a plain folder" })
+    return false
+  end
+  -- a blank in the tool's own path and one in an argument do not go together
+  local blank = platform.argv({ name, "a b.pdf" }) and "" or " or a blank"
+  h_info(
+    ('%s is a batch file (%s): a file with & | < > ^ %% ! "%s in its path is not handed to it'):format(
+      name,
+      program,
+      blank
+    )
+  )
+  return true
+end
+
+---@internal
+---The warning for a tool `check_exe` did not find, unless it was found and is unusable.
+---@param name string
+---@param msg string
+---@param advice string[]
+---@return nil
+local function warn_missing(name, msg, advice)
+  if not unusable[name] then h_warn(msg, advice) end
+end
+
 ---@internal
 ---@param name string     executable to probe on PATH
 ---@param required boolean  true reports missing as an error, false as a warning
----@return boolean found
+---@return boolean found  and usable
 local function check_exe(name, required)
   if not ok_platform then return false end
+  unusable[name] = nil
   if platform.has(name) then
+    if not check_batch(name) then
+      unusable[name] = true
+      return false
+    end
     h_ok(name .. " found on PATH")
     return true
   end
@@ -92,7 +136,7 @@ local function check_backends()
   if check_exe("pdftotext", false) then
     h_ok("pdftotext backend: ready")
   else
-    h_warn("pdftotext backend: not on PATH", { "install poppler-utils" })
+    warn_missing("pdftotext", "pdftotext backend: not on PATH", { "install poppler-utils" })
   end
 
   -- pdfplumber
@@ -127,7 +171,11 @@ local function check_backends()
   if check_exe("marker_single", false) then
     h_ok("marker backend: ready")
   else
-    h_warn("marker backend: marker_single not on PATH", { "pip install marker-pdf" })
+    warn_missing(
+      "marker_single",
+      "marker backend: marker_single not on PATH",
+      { "pip install marker-pdf" }
+    )
   end
 
   -- docling: the same interpreter the backend runs ("python" or "py" on Windows)
@@ -178,7 +226,7 @@ local function check_backends()
   if check_exe("tesseract", false) then
     h_ok("tesseract backend: ready (requires pdftoppm too)")
   else
-    h_warn("tesseract backend: not on PATH", { "install tesseract-ocr" })
+    warn_missing("tesseract", "tesseract backend: not on PATH", { "install tesseract-ocr" })
   end
 
   -- claude
@@ -266,13 +314,13 @@ local function check_producers()
   if check_exe("img2pdf", false) then
     h_ok("img2pdf producer: ready (lossless image -> PDF)")
   else
-    h_warn("img2pdf producer: not on PATH", { "pip install img2pdf" })
+    warn_missing("img2pdf", "img2pdf producer: not on PATH", { "pip install img2pdf" })
   end
 
   if check_exe("magick", false) then
     h_ok("magick producer: ready (image -> PDF, ImageMagick)")
   else
-    h_warn("magick producer: not on PATH", { "install ImageMagick" })
+    warn_missing("magick", "magick producer: not on PATH", { "install ImageMagick" })
   end
 
   if check_exe("pandoc", false) then
@@ -287,13 +335,13 @@ local function check_producers()
       )
     end
   else
-    h_warn("pandoc producer: not on PATH", { "install pandoc" })
+    warn_missing("pandoc", "pandoc producer: not on PATH", { "install pandoc" })
   end
 
   if check_exe("weasyprint", false) then
     h_ok("weasyprint producer: ready (html -> PDF)")
   else
-    h_warn("weasyprint producer: not on PATH", { "pip install weasyprint" })
+    warn_missing("weasyprint", "weasyprint producer: not on PATH", { "pip install weasyprint" })
   end
 
   -- Delegated to the producer itself (same probe `M.create()` uses, via
@@ -305,7 +353,9 @@ local function check_producers()
   local ok_chromium, chromium = pcall(require, "pdfport.producers.chromium")
   local browser = ok_chromium and chromium.resolved_browser()
   if browser then
-    h_ok("chromium producer: ready (html -> PDF, browser: " .. browser .. ")")
+    if check_batch(browser) then
+      h_ok("chromium producer: ready (html -> PDF, browser: " .. browser .. ")")
+    end
   else
     h_info("chromium producer: no Chromium-family browser found (optional html fallback)")
   end
@@ -313,7 +363,9 @@ local function check_producers()
   local ok_soffice, soffice = pcall(require, "pdfport.producers.soffice")
   local office = ok_soffice and soffice.resolved_binary()
   if office then
-    h_ok("soffice producer: ready (office -> PDF, binary: " .. office .. ")")
+    if check_batch(office) then
+      h_ok("soffice producer: ready (office -> PDF, binary: " .. office .. ")")
+    end
   else
     h_warn("soffice producer: not found", { "install LibreOffice" })
   end
@@ -323,18 +375,18 @@ local function check_producers()
   if check_exe("qpdf", false) then
     h_ok("qpdf producer: ready (pdf merge)")
   else
-    h_warn("qpdf producer: not on PATH", { "install qpdf" })
+    warn_missing("qpdf", "qpdf producer: not on PATH", { "install qpdf" })
   end
 
   if check_exe("pdftk", false) then
     h_ok("pdftk producer: ready (pdf merge)")
   else
-    h_warn("pdftk producer: not on PATH", { "install pdftk" })
+    warn_missing("pdftk", "pdftk producer: not on PATH", { "install pdftk" })
   end
 
   local gs = platform.first_available({ "gs", "gswin64c", "gswin32c" })
   if gs then
-    h_ok("ghostscript producer: ready (pdf merge, exe: " .. gs .. ")")
+    if check_batch(gs) then h_ok("ghostscript producer: ready (pdf merge, exe: " .. gs .. ")") end
   else
     h_warn(
       "ghostscript producer: no gs/gswin64c/gswin32c on PATH (last-resort merge fallback)",

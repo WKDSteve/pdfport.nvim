@@ -22,6 +22,11 @@ member *is* installed, so one missing tool is never fatal on its own.
 | `pdfport: registered backends` | The **live** registry from the running `setup()` — `warn` if `setup()` was never called, then one `ok`/`warn` line per registered backend's actual availability |
 | `pdfport: registered producers` | Same, for producers |
 
+On Windows a tool that is a batch file (`.bat`, `.cmd`; pyenv-win installs every pip tool so) is named as one: cmd.exe
+reads its command line again, so a file with ``& | < > ^ % ! "`` in its path is not handed to it. The chain goes on with
+the next backend or producer then, and says why when none is left. A tool in a folder cmd.exe would take apart is a
+warning, it is not started at all.
+
 The two "registered" sections (backends/producers) are the ones that
 actually reflect *this session*: the earlier "extraction backends" /
 "creation producers" sections probe the filesystem/PATH directly and are

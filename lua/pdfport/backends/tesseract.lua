@@ -12,7 +12,7 @@
 --- Install: apt install tesseract-ocr poppler-utils | brew install tesseract poppler | winget install tesseract poppler
 
 local platform = require("pdfport.platform")
-local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
+local spawn_capture = require("pdfport.util.spawn")
 
 --- See the note on `Backend` in `@types/init.lua`: declared as a class so
 --- the methods defined below the literal count as implementing it.
@@ -20,6 +20,7 @@ local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
 local M = {
   id = "tesseract",
   name = "tesseract (OCR fallback)",
+  programs = { "pdftoppm" },
   capabilities = {
     markdown = false,
     tables = false,

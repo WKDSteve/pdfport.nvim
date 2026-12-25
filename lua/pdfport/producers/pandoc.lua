@@ -8,7 +8,7 @@
 --- pdflatex. Install: apt/brew/winget install pandoc, plus one engine.
 
 local platform = require("pdfport.platform")
-local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
+local spawn_capture = require("pdfport.util.spawn")
 local spawn_env = require("pdfport.util.spawn_env")
 
 --- See the note on `Producer` in `@types/init.lua`: declared as a class so
@@ -17,6 +17,7 @@ local spawn_env = require("pdfport.util.spawn_env")
 local M = {
   id = "pandoc",
   name = "pandoc",
+  programs = { "pandoc" },
   accepts = { "markdown", "text" },
   capabilities = {
     batch = false,

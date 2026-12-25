@@ -8,7 +8,7 @@
 --- platform: `gs` (Unix), `gswin64c`/`gswin32c` (Windows).
 
 local platform = require("pdfport.platform")
-local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
+local spawn_capture = require("pdfport.util.spawn")
 
 --- See the note on `Producer` in `@types/init.lua`: declared as a class so
 --- the methods defined below the literal count as implementing it.
@@ -32,6 +32,11 @@ local EXE_CHAIN = { "gs", "gswin64c", "gswin32c" }
 ---@return string|nil
 local function resolve_exe()
   return platform.first_available(EXE_CHAIN)
+end
+
+---@return string[]
+function M.programs()
+  return { resolve_exe() }
 end
 
 ---@return boolean

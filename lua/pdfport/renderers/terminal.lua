@@ -83,11 +83,13 @@ local function run_in_terminal(argv, png_path)
   -- jobstart() raises (E475) for a program that is not executable instead of
   -- returning 0/-1, so the failure has to be caught to clean up after it.
   local started, job = pcall(function()
+    local line, refusal = platform.argv(argv)
+    if not line then error(refusal, 0) end
     if vim.fn.has("nvim-0.11") == 1 then
       opts.term = true
-      return vim.fn.jobstart(argv, opts)
+      return vim.fn.jobstart(line, opts)
     end
-    return vim.fn.termopen(argv, opts) ---@diagnostic disable-line: deprecated
+    return vim.fn.termopen(line, opts) ---@diagnostic disable-line: deprecated
   end)
   if not started or type(job) ~= "number" or job <= 0 then
     notify.error(

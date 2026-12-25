@@ -16,7 +16,7 @@
 
 local uv = vim.uv or vim.loop
 local platform = require("pdfport.platform")
-local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
+local spawn_capture = require("pdfport.util.spawn")
 
 --- See the note on `Producer` in `@types/init.lua`: declared as a class so
 --- the methods defined below the literal count as implementing it.
@@ -69,6 +69,18 @@ end
 ---@return string|nil
 function M.resolved_binary()
   return resolve_soffice()
+end
+
+---@return string[]
+function M.programs()
+  return { resolve_soffice() }
+end
+
+---LibreOffice writes to a folder of its own, the output path is never on its line.
+---@param paths string[]
+---@return string[]
+function M.path_words(paths)
+  return vim.list_slice(paths, 2)
 end
 
 ---@return boolean

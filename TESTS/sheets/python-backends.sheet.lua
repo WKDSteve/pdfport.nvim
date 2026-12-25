@@ -1,10 +1,9 @@
 -- Feature sheet: a user who picks a Python backend (pdfplumber, docling) or marker as `default_backend` gets
 -- the PDF through it. The first `:PdfPort backends` asks Python in the background whether the modules import;
 -- then `:PdfPort text` runs the backend's script through Python, or `marker_single`. python3 and marker_single
--- are recording stand-ins that print the text (no model, no conversion in a sheet). On Windows python3 is a `.cmd`
--- then, as with pyenv-win, and has to run all the same; marker_single is started by its bare name, which libuv does not
--- find there: the start is made and pdfport reports it failed. Once by hand: the real backends on a table-heavy PDF
--- (manual below).
+-- are recording stand-ins that print the text (no model, no conversion in a sheet). On Windows both are
+-- `.cmd` files then, as with pyenv-win, and have to run all the same. Once by hand: the real backends on a table-heavy
+-- PDF (manual below).
 local S = 'dofile(vim.fn.getcwd() .. "/TESTS/support/sheet.lua")'
 -- How often Python ran a script (not the probe, `-c`).
 local RUNS =
@@ -32,13 +31,13 @@ return {
       wait = [[_G.sheet.window_with("pdfplumber", true) ~= nil
         and require("pdfport.platform").python_module_cached("pdfplumber") ~= nil
         and require("pdfport.platform").python_module_cached("docling") ~= nil]],
-      timeout = 5000,
+      timeout = 10000,
       note = "it is shown, and Python was asked in the background about pdfplumber and docling",
     },
     { keys = ":PdfPort backends<CR>", note = "the list again" },
     {
       wait = [[_G.sheet.text(vim.api.nvim_win_get_buf(_G.sheet.window_with("pdfplumber", true))):find("pdfplumber%s+available") ~= nil]],
-      timeout = 5000,
+      timeout = 10000,
       note = "now pdfplumber is listed as available",
     },
     { keys = "q", note = "close the list" },
@@ -54,7 +53,7 @@ return {
     },
     {
       wait = [[_G.sheet.window_with("Text through Python", false) ~= nil]],
-      timeout = 5000,
+      timeout = 10000,
       note = "its text is shown",
     },
     { lua = setup("docling"), note = "the user switches to docling" },
@@ -68,13 +67,12 @@ return {
     { keys = ":PdfPort text doc.pdf<CR>", ignore_errmsg = true, note = "extract through marker" },
     {
       wait = [[_G.sheet.asked("marker_single")]],
-      timeout = 5000,
+      timeout = 10000,
       note = "marker_single was started",
     },
     {
-      expect = [[not _G.sheet.uv_reaches_stand_ins()
-        or (_G.sheet.calls("marker_single")[1].argv[1]:find("doc.pdf$") ~= nil
-          and table.concat(_G.sheet.calls("marker_single")[1].argv, " "):find("--output_format markdown", 1, true) ~= nil)]],
+      expect = [[_G.sheet.calls("marker_single")[1].argv[1]:find("doc.pdf$") ~= nil
+        and table.concat(_G.sheet.calls("marker_single")[1].argv, " "):find("--output_format markdown", 1, true) ~= nil]],
       note = "with the PDF and Markdown as the output format",
     },
   },

@@ -18,14 +18,16 @@ local M = {}
 ---@param callback fun(count: integer|nil)  Always called, on the main loop
 ---@return nil
 function M.count(path, callback)
-  local started = pcall(function()
-    vim.system({ "pdfinfo", path }, spawn_env.opts({ text = true }), function(res)
-      local pages = res.code == 0 and tonumber((res.stdout or ""):match("Pages:%s*(%d+)")) or nil
-      vim.schedule(function()
-        callback(pages)
+  local argv = require("pdfport.platform").argv({ "pdfinfo", path })
+  local started = argv
+    and pcall(function()
+      vim.system(argv, spawn_env.opts({ text = true }), function(res)
+        local pages = res.code == 0 and tonumber((res.stdout or ""):match("Pages:%s*(%d+)")) or nil
+        vim.schedule(function()
+          callback(pages)
+        end)
       end)
     end)
-  end)
   if not started then vim.schedule(function()
     callback(nil)
   end) end
