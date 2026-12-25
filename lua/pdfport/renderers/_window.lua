@@ -50,7 +50,8 @@ end
 
 --- Is the user still where `asked` was, and not typing? Being in a window whose buffer has the
 --- variable `own` (an earlier result of the same request, which took the focus itself) is no
---- moving on, as long as the window of `asked` in the same tab page still shows its buffer.
+--- moving on, as long as the window of `asked` in the same tab page still shows its buffer. Terminal
+--- mode there is none either: a user's `TermOpen` autocommand may have started it (`startinsert`).
 ---@param asked PdfPort.Asked
 ---@param own? string
 ---@return boolean
@@ -59,10 +60,12 @@ function M.still_here(asked, own)
     return false
   end
   local mode = api.nvim_get_mode().mode:sub(1, 1)
-  if mode ~= "n" and (mode ~= asked.mode or mode:find("[iR]")) then return false end
-  if api.nvim_get_current_win() == asked.win then return true end
+  if api.nvim_get_current_win() == asked.win then
+    return mode == "n" or (mode == asked.mode and not mode:find("[iR]"))
+  end
   return own ~= nil
     and vim.b[own] == true
+    and (mode == "n" or mode == "t")
     and api.nvim_win_get_tabpage(asked.win) == api.nvim_get_current_tabpage()
 end
 
