@@ -91,6 +91,9 @@ local COMMAND_NAMES = {
 ---@param opts? PdfPort.KeymapOpts
 ---@return table<string, string|table<string,string>>  normal-mode entries at the top level, plus an optional `["v"]` sub-table for visual-mode entries (neo-tree's documented per-mode window.mappings shape)
 function M.keymaps(opts)
+  -- "bind nothing at all", as on the other trees: no mappings, no which-key group.
+  if type(opts) == "table" and opts.preset == false then return {} end
+
   local resolved = keymaps.resolve(opts)
   keymaps.register_which_key(resolved)
 
