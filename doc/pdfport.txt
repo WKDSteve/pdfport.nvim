@@ -68,6 +68,8 @@ Pass a table to |pdfport.setup()|.  All keys are optional.
     mode             string    "buffer"|"float"|"terminal"|"system"
     split            string    "vsplit"|"split"|"tab"|"current"
     focus            boolean   Focus the output window (default: true)
+  render_opts.terminal_tool         string   "chafa"|"kitty"|"imgcat" (default: the
+                                             best one found)
   render_opts.terminal_dpi          integer  pdftoppm DPI, terminal mode (default: 216)
   render_opts.terminal_size_ratio   table    { width, height } fraction of editor size
                                              used by the terminal image (default: 0.9/0.8)
@@ -115,7 +117,11 @@ Pass a table to |pdfport.setup()|.  All keys are optional.
                                A cache hit starts no indicator (it returns
                                immediately), and the ~150ms delay guard means a
                                fast pdftotext run never flashes any UI.
-  debug              boolean   Emit debug notifications (default: false)
+  debug              boolean   One trace line per dispatch and per create: path,
+                               backend or producer chain, answer, cache hit or
+                               miss, milliseconds (default: false)
+  deps_popup         boolean   One-time popup about the CLI tools the plugin
+                               wants, on the first setup() (default: true)
 
 Backends are registered lazily: setup() only registers lightweight proxies for the
 builtins; the real backend module is only require()d the first time the resolver
@@ -137,18 +143,19 @@ lib.nvim.bindings.usercmd.composer, with <Tab> completion -- .pdf files prioriti
 :PdfPort text [path]                                    *:PdfPort-text*
   Extract text to a scratch buffer using the auto backend chain.
 
-:PdfPort float [path]                                  *:PdfPort-float*
+:PdfPort float [path] [pages=1-3,5]                    *:PdfPort-float*
   Extract text and display in a centered floating window.
   Prompts for a page range first (e.g. "1-3,5"; blank = all pages;
-  <Esc> cancels without opening anything).
+  <Esc> cancels without opening anything). With pages= there is no prompt.
 
 :PdfPort system [path]                                *:PdfPort-system*
   Open the PDF with the operating system's default application.
 
-:PdfPort terminal [path]                            *:PdfPort-terminal*
+:PdfPort terminal [path] [pages=1-3,5]              *:PdfPort-terminal*
   Rasterize and display the first page as a terminal image.
   Requires pdftoppm and one of: chafa, kitten, imgcat.
-  Prompts for a page range first (blank = page 1; <Esc> cancels).
+  Prompts for a page range first (blank = page 1; <Esc> cancels). With
+  pages= there is no prompt.
 
 :PdfPort backends                                    *:PdfPort-backends*
   List every registered backend with its live available() status in a
@@ -176,17 +183,30 @@ lib.nvim.bindings.usercmd.composer, with <Tab> completion -- .pdf files prioriti
                                                     *pdfport.setup()*
 require("pdfport").setup({opts})
   Initialize the plugin. Registers backends, renderers, and user commands.
-  Safe to call multiple times; later calls override earlier configuration.
+  Safe to call multiple times; a later call replaces the earlier
+  configuration (each one starts from the defaults).
 
                                                      *pdfport.open()*
-require("pdfport").open({opts})
-  Extract text and render it. {opts} fields:
+require("pdfport").open({opts}, {on_error}, {on_done})
+  Extract text and render it. {on_error}(msg) and {on_done}(ok, err) are
+  optional; {on_done} is called once on every path. {opts} fields:
 
     path        string    (required) Absolute path to the PDF
     mode        string    "buffer"|"float"|"terminal"|"system"
     backend_id  string?   Specific backend; nil = use fallback chain
     split       string?   "vsplit"|"split"|"tab"|"current"
     focus       boolean?  Focus the output window
+    pages       integer[]? Page numbers to include
+
+                                                *pdfport.pick_open()*
+require("pdfport").pick_open({path}, {opts})
+  The "open PDF as…" picker that :PdfPort uses, for other plugins. {opts}:
+  title, system_open(path), system_first, choices, on_cancel.
+
+                                              *pdfport.render_page()*
+require("pdfport").render_page({path}, {page}, {opts}, {callback})
+  Rasterize one page to a PNG the caller owns and deletes. {opts}: dpi,
+  timeout_ms (default 30000). Calls {callback}(png_path, err) once.
 
                                                   *pdfport.extract()*
 require("pdfport").extract({opts})
@@ -307,8 +327,9 @@ registered backend's live availability.
   chromium    Requires a Chromium-family browser on PATH (chromium,
               chromium-browser, google-chrome, chrome, or msedge). HTML ->
               PDF fallback via headless --print-to-pdf.
-  soffice     Requires LibreOffice (`soffice` on PATH). Office
-              (docx/odt/xlsx/pptx) -> PDF, one call covers all four.
+  soffice     Requires LibreOffice (`soffice`). Office
+              (docx/odt/xlsx/pptx) -> PDF, one call covers all four. Also
+              found in its default install folder.
   qpdf        Requires `qpdf` on PATH. PDF + PDF -> PDF (merge), first
               choice: exact, no page-content re-encoding.
   pdftk       Requires `pdftk` on PATH. PDF + PDF -> PDF (merge fallback #2).
@@ -344,9 +365,10 @@ section |pdfport-whichkey| below for which-key integration.
 
 neo-tree: >lua
   local neo = require("pdfport.integrations.neotree")
-  -- Inside your neo-tree setup() opts:
-  commands = vim.tbl_extend("force", {}, neo.commands()),
-  filesystem.window.mappings = vim.tbl_extend("force", {}, neo.keymaps()),
+  require("neo-tree").setup({
+    commands = neo.commands(),
+    filesystem = { window = { mappings = neo.keymaps() } },
+  })
 <
 
 nvim-tree: >lua

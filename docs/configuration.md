@@ -15,6 +15,7 @@ require("pdfport").setup({
     mode                = "buffer",  -- "buffer"|"float"|"terminal"|"system"
     split               = "vsplit",  -- "vsplit"|"split"|"tab"|"current"
     focus               = true,
+    terminal_tool       = nil,       -- "chafa"|"kitty"|"imgcat"; nil = the best one found
     terminal_dpi        = 216,       -- pdftoppm rasterization DPI (terminal mode)
     terminal_size_ratio = {          -- fraction of the editor size used by the image
       width  = 0.9,
@@ -72,7 +73,7 @@ is reported once via `vim.notify` and stays visible afterwards under
 ### Progress indicator
 
 An extraction is not instant: `marker`, `docling`, `ollama` and `tesseract` run
-an OCR/AI pipeline that can take minutes on a large PDF, and the default
+an OCR/AI pipeline that can take minutes on a large PDF, and
 `timeout_ms` is unset by default, so each backend applies its own ceiling (30 s for
 `pdftotext`/`pdfplumber`, 60 s for `tesseract`/`ollama`/`claude`/`gemini`, 120 s for
 `marker`/`docling`); set it to override all of them. Because extraction is
@@ -87,10 +88,6 @@ command that silently did nothing.
 `lib.nvim` is a required dependency of pdfport, so this always works. Two
 details worth knowing:
 
-- **It is keyed by path + backend + page range + prompt + model**, and
-  invalidated by the file's mtime. The prompt and model are in there because
-  `claude`, `gemini` and `ollama` answer differently for the same pages when
-  either changes; backends that take neither keep the key they always had.
 - **It lives in the dispatcher**, not in the backends — so all eight get it,
   and a backend you register yourself does too, for free.
 - **It cannot be cancelled.** Backends spawn through `spawn_capture`, which
@@ -150,7 +147,8 @@ actually calls `available()`/`create()` on it.
 
 Successful extractions are cached across Neovim restarts (`lib.nvim.cache.disk`), keyed by
 path + backend id + page-range and invalidated by the source file's mtime — editing the PDF
-on disk transparently invalidates its cache entry. The path is canonicalized first (absolute,
+on disk transparently invalidates its cache entry. A `prompt` or `model` is part of the key
+too, because `claude`, `gemini` and `ollama` answer differently when either changes. The path is canonicalized first (absolute,
 `..`-free, symlinks resolved), so opening the same file by a relative path, from a file tree
 and from its own buffer all hit the one entry. Disable per `setup()` call with
 `extract_opts.cache = false`, or clear everything with

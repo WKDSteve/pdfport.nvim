@@ -39,7 +39,7 @@ exactly — `core/resolver.lua` builds the real chain per call:
 1. An explicit `backend_id` (e.g. `pdfport.open({ backend_id = "claude" })`) goes first.
 2. Otherwise `default_backend` (if set, not `"auto"`) goes first.
 3. `fallback_chain` fills the rest.
-4. Any backend registered but *not* in `fallback_chain` (a custom one via `register_backend()`) is appended at the end — always reachable, never silently dropped.
+4. With neither a `backend_id` nor a `default_backend`, any backend registered but *not* in `fallback_chain` (a custom one via `register_backend()`) is appended at the end.
 5. Deduplicated, then walked in order; the first one whose `available()` returns `true` wins.
 
 So requesting `claude` when `ANTHROPIC_API_KEY` isn't set does **not** error
