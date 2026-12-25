@@ -32,6 +32,54 @@ function M.open(layout, bufnr)
   return win
 end
 
+--- Where something was asked for whose answer comes later.
+---@class PdfPort.Asked
+---@field win integer
+---@field buf integer
+---@field mode string
+
+--- The window, buffer and mode the user is in now.
+---@return PdfPort.Asked
+function M.asked_here()
+  return {
+    win = api.nvim_get_current_win(),
+    buf = api.nvim_get_current_buf(),
+    mode = api.nvim_get_mode().mode:sub(1, 1),
+  }
+end
+
+--- Is the user still where `asked` was, and not typing? Being in a window whose buffer has the
+--- variable `own` (an earlier result of the same request, which took the focus itself) is no
+--- moving on, as long as the window of `asked` in the same tab page still shows its buffer.
+---@param asked PdfPort.Asked
+---@param own? string
+---@return boolean
+function M.still_here(asked, own)
+  if not api.nvim_win_is_valid(asked.win) or api.nvim_win_get_buf(asked.win) ~= asked.buf then
+    return false
+  end
+  local mode = api.nvim_get_mode().mode:sub(1, 1)
+  if mode ~= "n" and (mode ~= asked.mode or mode:find("[iR]")) then return false end
+  if api.nvim_get_current_win() == asked.win then return true end
+  return own ~= nil
+    and vim.b[own] == true
+    and api.nvim_win_get_tabpage(asked.win) == api.nvim_get_current_tabpage()
+end
+
+--- Show `bufnr` in a split that does not take the focus: below the window of `asked` if that still
+--- shows its buffer, else at the bottom of the current tab page.
+---@param bufnr integer
+---@param asked PdfPort.Asked
+---@return integer win
+function M.open_beside(bufnr, asked)
+  if api.nvim_win_is_valid(asked.win) and api.nvim_win_get_buf(asked.win) == asked.buf then
+    -- raises when the window is too low to be split
+    local ok, win = pcall(api.nvim_open_win, bufnr, false, { split = "below", win = asked.win })
+    if ok then return win end
+  end
+  return api.nvim_open_win(bufnr, false, { split = "below", win = -1 })
+end
+
 --- Give focus back to `win` (where the user was) or, when it is gone, to the previous window.
 ---@param win? integer
 ---@return nil
