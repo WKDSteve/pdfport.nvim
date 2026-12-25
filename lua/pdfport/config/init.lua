@@ -6,6 +6,7 @@
 local M = {}
 
 local defaults = require("pdfport.config.DEFAULTS")
+local page_options = require("pdfport.util.page_options")
 local notify = require("pdfport.util.notify").create("[pdfport.config]")
 
 ---@internal
@@ -32,6 +33,17 @@ local function is_unit_fraction(value)
     return false, "must be a number in (0, 1]"
   end
   return true
+end
+
+---@internal
+---The check `pdfport.create()` applies to the same option.
+---@param key "page_size"|"margin"|"dpi"|"fit"
+---@return fun(value: any): boolean, string?
+local function checked(key)
+  return function(value)
+    local parsed, reason = page_options[key](value)
+    return parsed ~= nil, reason
+  end
 end
 
 ---Keys `setup()` accepts and, for the option tables among them, their own
@@ -72,6 +84,10 @@ local KNOWN = {
     pages = true,
   },
   create_opts = {
+    page_size = checked("page_size"),
+    margin = checked("margin"),
+    dpi = checked("dpi"),
+    fit = checked("fit"),
     title = true,
     toc = true,
     template = true,
@@ -89,10 +105,9 @@ local KNOWN = {
   debug = true,
 }
 
----Keys of the option tables that `setup()` cannot act on: those that name one call, not a default
----(the call's own value always decided), and `create_opts.page_size`, `.margin`, `.dpi` and `.fit`,
----which no producer reads. Earlier versions accepted them, so an old config keeps loading without a
----warning; `:checkhealth pdfport` names what it still carries.
+---Keys of the option tables that name one call, not a default: nothing ever read them from
+---`setup()`, the call's own value always decided. Earlier versions accepted them, so an old
+---config keeps loading without a warning; `:checkhealth pdfport` names what it still carries.
 ---@type table<string, string[]>
 local NO_EFFECT = {
   extract_opts = { "path" },
@@ -106,10 +121,6 @@ local NO_EFFECT = {
     "producer_id",
     "on_conflict",
     "opts",
-    "page_size",
-    "margin",
-    "dpi",
-    "fit",
   },
 }
 

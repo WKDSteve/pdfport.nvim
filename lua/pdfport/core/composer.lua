@@ -13,16 +13,23 @@
 
 local uv = vim.uv or vim.loop
 local registry = require("pdfport.core.registry")
+local notify = require("pdfport.util.notify").create("[pdfport]")
+local page_options = require("pdfport.util.page_options")
 
 local M = {}
 
 ---@type PdfPort.Config|nil
 local _config = nil
 
+---@internal What was said about values from `setup()`: once per session, not once per file.
+---@type table<string, boolean>
+local _told = {}
+
 ---@param config PdfPort.Config
 ---@return nil
 function M._set_config(config)
   _config = config
+  _told = {}
 end
 
 ---@internal Extension → input kind guesser, consulted when `opts.from` is absent.
@@ -194,6 +201,44 @@ function M.can_create(kind)
   return (M.resolve(kind)) ~= nil
 end
 
+---@internal
+---What `producer` does with the layout of this call, and a warning for every option it cannot apply.
+---@param producer PdfPort.Producer
+---@param layout PdfPort.PageLayout
+---@param inputs string[]
+---@param per_call table  the options of the call itself
+---@return PdfPort.PageArgs
+local function plan_page(producer, layout, inputs, per_call)
+  local able = producer.page_options or {}
+  local usable, ignored = {}, {}
+  for _, key in ipairs(page_options.KEYS) do
+    if layout[key] ~= nil then
+      if able[key] ~= true then
+        ignored[key] = able[key] or "the producer does not declare it"
+      elseif key == "fit" and not layout.page_size then
+        ignored[key] = "it needs page_size"
+      else
+        usable[key] = layout[key]
+      end
+    end
+  end
+
+  local plan = { args = {}, ignored = {} }
+  if producer.page_args and next(usable) ~= nil then plan = producer.page_args(usable, inputs) end
+
+  local said = {}
+  for _, key in ipairs(page_options.KEYS) do
+    local reason = ignored[key] or plan.ignored[key]
+    if reason then
+      local line = ("%s not applied by %s: %s"):format(key, producer.id, reason)
+      if per_call[key] ~= nil or not _told[line] then said[#said + 1] = line end
+      if per_call[key] == nil then _told[line] = true end
+    end
+  end
+  if #said > 0 then notify.warn(table.concat(said, "\n")) end
+  return plan
+end
+
 ---Mirror shape, opposite arrow (something → PDF).
 ---@see pdfport.core.dispatcher.dispatch
 ---@param opts PdfPort.CreateOpts|table  # inputs/output/from/producer_id/on_conflict + opts.*
@@ -271,6 +316,19 @@ function M.create(opts, callback)
     return
   end
 
+  local per_call = opts.opts or {}
+  local layout, layout_err =
+    page_options.parse(vim.tbl_extend("force", (_config and _config.create_opts) or {}, per_call))
+  for _, key in ipairs(page_options.KEYS) do
+    if opts[key] ~= nil then layout_err = ("option '%s' belongs in opts.opts"):format(key) end
+  end
+  if layout_err then
+    vim.schedule(function()
+      callback(err_result("pdfport.create: " .. layout_err))
+    end)
+    return
+  end
+
   local wanted = require("pdfport.util.path").absolute(default_output(inputs, opts.output))
   local paths = vim.list_extend({ wanted }, inputs)
   local producer, resolve_err = M.resolve(kind, opts.producer_id, paths)
@@ -329,6 +387,30 @@ function M.create(opts, callback)
     end
   end
 
+  local planned, plan = true, nil
+  if layout then
+    planned, plan = pcall(plan_page, producer, layout, inputs, per_call)
+  end
+  if not planned then
+    vim.schedule(function()
+      if claimed then uv.fs_unlink(output) end
+      callback(
+        err_result(
+          string.format("pdfport: page options of '%s' failed: %s", producer.id, tostring(plan)),
+          producer.id
+        )
+      )
+    end)
+    return
+  end
+  if plan and plan.file then
+    local inner_callback = callback
+    callback = function(result)
+      require("pdfport.util.tmpfile").cleanup(plan.file)
+      inner_callback(result)
+    end
+  end
+
   -- The claimed placeholder is meant to be overwritten by the producer; if
   -- the producer never gets that far, remove the empty file rather than
   -- leaving it behind to clutter future "suffix" resolutions.
@@ -375,6 +457,8 @@ function M.create(opts, callback)
   ---@cast create_opts PdfPort.InternalCreateOpts
 
   create_opts.__callback = callback
+  create_opts.page_layout = layout
+  create_opts.page_args = plan and plan.args or nil
 
   -- A buffer is compiled from a temp copy; relative links in it (images) are
   -- meant relative to the buffer's own file.
