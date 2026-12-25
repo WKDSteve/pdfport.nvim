@@ -94,7 +94,11 @@ function M.setup(user_config)
 
   M._register_commands()
 
-  if cfg.auto_open_on_read then require("pdfport.bindings.autocmds").register_bufreadcmd() end
+  if cfg.auto_open_on_read then
+    require("pdfport.bindings.autocmds").register_bufreadcmd()
+  else
+    require("pdfport.bindings.autocmds").unregister_bufreadcmd()
+  end
 
   _initialized = true
 
