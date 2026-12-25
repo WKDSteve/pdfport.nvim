@@ -9,7 +9,11 @@
 local M = {}
 local platform = require("pdfport.platform")
 local rasterize_page = require("pdfport.core.rasterize").render_page
+local window = require("pdfport.renderers._window")
 local notify = require("pdfport.util.notify").create("[pdfport.terminal]")
+
+---Buffer variable of the splits that show a page.
+local OWN = "pdfport_terminal_page"
 
 ---Documented default for `terminal_size_ratio` (mirrors
 ---`config/DEFAULTS.lua`'s `render_opts.terminal_size_ratio`).
@@ -61,10 +65,13 @@ end
 ---Runs `argv` in a fresh terminal split without a shell command line (no
 ---quoting rules to get wrong on pwsh/cmd) and deletes `png_path` exactly
 ---once, when the job ends -- or at once if it could not be started.
+---The split takes the focus only if the user is still where the page was asked for; else it opens
+---beside that window.
 ---@param argv string[]
 ---@param png_path string
+---@param asked PdfPort.Asked
 ---@return nil
-local function run_in_terminal(argv, png_path)
+local function run_in_terminal(argv, png_path, asked)
   local cleaned = false
   local function cleanup()
     if cleaned then return end
@@ -73,8 +80,10 @@ local function run_in_terminal(argv, png_path)
   end
 
   local prev_win = vim.api.nvim_get_current_win()
-  local window = require("pdfport.renderers._window")
-  local win = window.open("new")
+  local here = window.still_here(asked, OWN)
+  local win = here and window.open("new")
+    or window.open_beside(vim.api.nvim_create_buf(true, false), asked)
+  vim.b[vim.api.nvim_win_get_buf(win)][OWN] = true
   local opts = {
     on_exit = function()
       cleanup()
@@ -82,7 +91,7 @@ local function run_in_terminal(argv, png_path)
   }
   -- jobstart() raises (E475) for a program that is not executable instead of
   -- returning 0/-1, so the failure has to be caught to clean up after it.
-  local started, job = pcall(function()
+  local function start()
     local line, refusal = platform.argv(argv)
     if not line then error(refusal, 0) end
     if vim.fn.has("nvim-0.11") == 1 then
@@ -90,6 +99,11 @@ local function run_in_terminal(argv, png_path)
       return vim.fn.jobstart(line, opts)
     end
     return vim.fn.termopen(line, opts) ---@diagnostic disable-line: deprecated
+  end
+  -- the job takes the current buffer
+  local started, job = pcall(function()
+    if here then return start() end
+    return vim.api.nvim_win_call(win, start)
   end)
   if not started or type(job) ~= "number" or job <= 0 then
     notify.error(
@@ -104,8 +118,9 @@ end
 ---@param png_path string
 ---@param tool "chafa"|"kitty"|"imgcat"|nil
 ---@param size_ratio { width: number, height: number }
+---@param asked PdfPort.Asked
 ---@return nil
-local function display_png(png_path, tool, size_ratio)
+local function display_png(png_path, tool, size_ratio, asked)
   tool = tool or platform.best_terminal_renderer()
   if not tool then
     notify.error("no image renderer (install chafa)")
@@ -139,7 +154,7 @@ local function display_png(png_path, tool, size_ratio)
       vim.fn.delete(png_path)
       return
     end
-    run_in_terminal(argv, png_path)
+    run_in_terminal(argv, png_path, asked)
   end)
 end
 
@@ -157,6 +172,7 @@ function M.render(_result, opts)
   local tool = opts.terminal_tool or platform.best_terminal_renderer()
   local dpi = opts.terminal_dpi or 216
   local size_ratio = opts.terminal_size_ratio or { width = 0.9, height = 0.8 }
+  local asked = window.asked_here()
 
   local function render_next(idx)
     if idx > #pages then return end
@@ -169,7 +185,7 @@ function M.render(_result, opts)
         notify.error("rasterizer returned no PNG")
         return
       end
-      display_png(png, tool, size_ratio)
+      display_png(png, tool, size_ratio, asked)
       vim.defer_fn(function()
         render_next(idx + 1)
       end, 500)
