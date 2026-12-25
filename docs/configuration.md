@@ -8,6 +8,9 @@ require("pdfport").setup({
   },
   extract_opts = {
     max_pages  = nil,                -- nil = all pages (ollama/tesseract: page 1 only, see BACKENDS.md)
+    pages      = nil,                -- page list, e.g. { 1, 2 }, for every extraction that names none
+    prompt     = nil,                -- extraction prompt of claude/gemini/ollama; nil = the backend's own
+    model      = nil,                -- model of claude/gemini/ollama, whichever runs; before ollama_model
     timeout_ms = nil,                -- nil = each backend's own default (30 s / 60 s / 120 s)
     cache      = true,               -- cache successful extractions across sessions (mtime-invalidated)
   },
@@ -15,6 +18,8 @@ require("pdfport").setup({
     mode                = "buffer",  -- "buffer"|"float"|"terminal"|"system"
     split               = "vsplit",  -- "vsplit"|"split"|"tab"|"current"
     focus               = true,
+    pages               = nil,       -- pages terminal mode shows when the call names none; nil = page 1
+    float_opts          = nil,       -- float mode: width/height/row/col/border/title/title_pos
     terminal_tool       = nil,       -- "chafa"|"kitty"|"imgcat"; nil = the best one found
     terminal_dpi        = 216,       -- pdftoppm rasterization DPI (terminal mode)
     terminal_size_ratio = {          -- fraction of the editor size used by the image
@@ -27,6 +32,9 @@ require("pdfport").setup({
     margin     = "20mm",
     dpi        = 300,               -- image path only
     fit        = "contain",         -- "contain"|"fill"|"native"
+    title      = nil,               -- pandoc only (markdown/text): document title
+    toc        = nil,               -- pandoc only: true adds a table of contents
+    template   = nil,               -- pandoc only: template file (--template)
     timeout_ms = 60000,             -- creation can run longer than extraction
   },
   create_chain = {                  -- per input-kind producer fallback chain
@@ -69,6 +77,12 @@ So is a value of the right type but out of range -- currently
 `(0, 1]`, since they scale `vim.o.columns`/`vim.o.lines`). Every rejection
 is reported once via `vim.notify` and stays visible afterwards under
 `:checkhealth pdfport`'s `pdfport: config` section.
+
+Keys that describe one call (`extract_opts.path`, `render_opts.path` and
+`.backend_id`, and `create_opts.inputs`, `.text`, `.bufnr`, `.output`,
+`.from`, `.producer_id`, `.on_conflict`, `.opts`) have no effect in
+`setup()`. They are dropped without a notification; only the health section
+names them.
 
 ### Progress indicator
 

@@ -35,8 +35,9 @@ local function is_unit_fraction(value)
 end
 
 ---Keys `setup()` accepts and, for the option tables among them, their own
----keys -- mirrors `@types/init.lua`'s `PdfPort.ExtractOpts`/`RenderOpts`/
----`CreateOpts`. A spec is one of three shapes: `true` accepts any value
+---keys -- those of `@types/init.lua`'s `PdfPort.ExtractOpts`/`RenderOpts`/
+---`CreateOpts` that work as a configured default (the rest: `NO_EFFECT`). A spec
+---is one of three shapes: `true` accepts any value
 ---unchanged (arrays and opaque nested maps like `create_chain`, where no
 ---fixed set of sub-keys exists to check against); a nested table recurses
 ---into that field's own known sub-keys -- to whatever depth this table
@@ -55,13 +56,10 @@ local KNOWN = {
     prompt = true,
     model = true,
     timeout_ms = true,
-    path = true,
     cache = true,
   },
   render_opts = {
     mode = true,
-    path = true,
-    backend_id = true,
     split = true,
     float_opts = true,
     terminal_tool = true,
@@ -74,14 +72,6 @@ local KNOWN = {
     pages = true,
   },
   create_opts = {
-    inputs = true,
-    text = true,
-    bufnr = true,
-    output = true,
-    from = true,
-    producer_id = true,
-    on_conflict = true,
-    opts = true,
     page_size = true,
     margin = true,
     dpi = true,
@@ -102,6 +92,48 @@ local KNOWN = {
   deps_popup = true,
   debug = true,
 }
+
+---Keys of the option tables that name one call, not a default: nothing ever read them from
+---`setup()`, the call's own value always decided. Earlier versions accepted them, so an old
+---config keeps loading without a warning; `:checkhealth pdfport` names what it still carries.
+---@type table<string, string[]>
+local NO_EFFECT = {
+  extract_opts = { "path" },
+  render_opts = { "path", "backend_id" },
+  create_opts = {
+    "inputs",
+    "text",
+    "bufnr",
+    "output",
+    "from",
+    "producer_id",
+    "on_conflict",
+    "opts",
+  },
+}
+
+---@type string[]  the `NO_EFFECT` keys the last `setup()` was given
+local ignored = {}
+
+---@internal
+---Take the `NO_EFFECT` keys out of `opts` and record them in `ignored`.
+---@param opts table  a private copy at its top level; a section is replaced, never edited
+---@return nil
+local function strip_no_effect(opts)
+  for section, keys in pairs(NO_EFFECT) do
+    if type(opts[section]) == "table" then
+      local rest = vim.tbl_extend("force", {}, opts[section])
+      for _, key in ipairs(keys) do
+        if rest[key] ~= nil then
+          ignored[#ignored + 1] =
+            string.format("option '%s.%s' has no effect in setup() and is ignored", section, key)
+          rest[key] = nil
+        end
+      end
+      opts[section] = rest
+    end
+  end
+end
 
 local describe_unknown = require("lib.lua.config.schema").describe_unknown
 
@@ -194,6 +226,7 @@ local cfg = require("lib.lua.config").new(defaults(), {
   -- The checks of KNOWN, before the merge: a wrong value is dropped so the default underneath
   -- applies. `opts` is a private copy, so it is rewritten in place.
   normalize = function(opts, issues)
+    strip_no_effect(opts)
     local clean, found = sanitize(opts, KNOWN, defaults(), "")
     for key in pairs(opts) do
       opts[key] = nil
@@ -214,6 +247,7 @@ local cfg = require("lib.lua.config").new(defaults(), {
 ---@param opts? PdfPort.Config
 ---@return nil
 function M.setup(opts)
+  ignored = {}
   cfg.setup(type(opts) == "table" and opts or nil)
 end
 
@@ -222,12 +256,12 @@ function M.get()
   return cfg.get()
 end
 
----What the last `setup()` ignored: unknown keys and option tables of the
----wrong type, one human-readable line each. Empty when everything was
----accepted (or `setup()` has not run yet).
+---What the last `setup()` ignored: unknown keys, option tables of the wrong type and keys
+---without effect (`NO_EFFECT`, not notified), one human-readable line each. Empty when
+---everything was accepted (or `setup()` has not run yet).
 ---@return string[]
 function M.issues()
-  return cfg.issues()
+  return vim.list_extend(vim.list_extend({}, cfg.issues()), ignored)
 end
 
 return M
