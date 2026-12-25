@@ -61,7 +61,7 @@ return function(H)
     vim.wait(100)
     H.eq(#probed, 0, "setup() probes no Python module")
     extract(pdfport)
-    settle(1)
+    settle(0) -- none is to come: only the turns of the main loop a scheduled probe needs
     H.eq(
       table.concat(probed, ","),
       "",
