@@ -492,6 +492,20 @@ return function(H)
       local renamed = neotree.keymaps({ open = "gp" })
       H.eq(renamed.gp, "pdfport_open", "an override moves the command to the requested key")
       H.eq(renamed[keymaps.DEFAULTS.open], nil, "and leaves nothing on the default one")
+
+      local groups_before = #groups
+      local silent
+      H.with_modules({
+        ["lib.nvim.bindings.keymap.which_key"] = {
+          add_group = function(opts)
+            groups[#groups + 1] = opts
+          end,
+        },
+      }, function()
+        silent = neotree.keymaps({ preset = false, open = "gp" })
+      end)
+      H.eq(next(silent), nil, "preset = false binds nothing, not even an override")
+      H.eq(#groups, groups_before, "and announces no which-key group")
     end
   end
 
