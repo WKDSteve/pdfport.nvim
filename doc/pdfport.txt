@@ -205,8 +205,10 @@ require("pdfport").pick_open({path}, {opts})
 
                                               *pdfport.render_page()*
 require("pdfport").render_page({path}, {page}, {opts}, {callback})
-  Rasterize one page to a PNG the caller owns and deletes. {opts}: dpi,
-  timeout_ms (default 30000). Calls {callback}(png_path, err) once.
+  Rasterize one page to a PNG the caller owns and deletes. {opts}: dpi
+  (default 216), timeout_ms (default 30000), output_path (default: a temp
+  file), crop ({ x, y, w, h } in pixels at that dpi). Calls
+  {callback}(png_path, err) once.
 
                                                   *pdfport.extract()*
 require("pdfport").extract({opts})

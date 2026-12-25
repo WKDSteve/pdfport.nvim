@@ -97,3 +97,7 @@ Opt-in via `setup({ auto_open_on_read = true })`, default off. When enabled,
 `bindings/autocmds.lua`'s `M.register_bufreadcmd()` registers one `BufReadCmd` (augroup
 `pdfport_bufreadcmd`) that intercepts a direct `:e file.pdf` and invokes the mode picker
 instead of loading raw PDF bytes into a buffer.
+
+A later `setup()` without the option removes it again. A placeholder buffer that is
+already open then stays empty (`:e` does not fill it); it is wiped when it leaves its
+window, and the next `:e file.pdf` loads the file as usual.
