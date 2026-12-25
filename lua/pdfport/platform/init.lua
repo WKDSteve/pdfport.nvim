@@ -62,6 +62,42 @@ function M.python()
   return _python_cache
 end
 
+--- What is started for the interpreter `name`: the name itself, except on Windows when it is a batch file there
+--- (pyenv-win has `python.bat` on the PATH, no `python.exe`). `vim.system` finds that one (it asks `exepath`), a bare
+--- libuv spawn looks for `.com` and `.exe` only: the probe said yes and the run ended with ENOENT. So both get the
+--- full path. A script without extension beside the batch file (for Git Bash) is what `exepath` may name; Windows
+--- cannot start it.
+---@param name string
+---@return string
+local function python_program(name)
+  if not lib_is_windows() then return name end
+  local full = require("lib.nvim.cross.executable").path(name)
+  if not full then return name end
+  local is_batch = require("lib.nvim.cross.batch_argv").is_batch
+  if is_batch(full) then return full end
+  if vim.fs.basename(full:gsub("\\", "/")):find(".", 1, true) then return name end
+  for _, ext in ipairs({ ".com", ".exe", ".bat", ".cmd" }) do
+    if vim.uv.fs_stat(full .. ext) then return is_batch(ext) and full .. ext or name end
+  end
+  return name
+end
+
+--- The command line that starts the interpreter with `args`, the same program for the probe and for a run. nil and
+--- the reason when it is a batch file and cmd.exe would read a word of the line as more than a name (a `&` in a
+--- folder starts a second command, and no quoting is safe): never started then.
+---@param args string[]
+---@return string[]|nil argv
+---@return string|nil reason
+function M.python_argv(args)
+  local py = M.python()
+  if not py then return nil, "no python interpreter found on PATH" end
+  local argv = vim.list_extend({ python_program(py) }, args)
+  if argv[1] == py then return argv end
+  local ok, why = require("lib.nvim.cross.batch_argv").check(argv)
+  if not ok then return nil, ("%s is a batch file and was not started: %s"):format(py, why) end
+  return argv
+end
+
 -- Upper bound for one `python -c "import X"` probe. A timeout counts as "module
 -- not available" (and is cached as such): a heavy import that needs longer than
 -- this is not something the backend chain should wait for.
@@ -198,14 +234,18 @@ local PROBE_CODE = "import importlib.util,os,sys;m=sys.argv[1];s=importlib.util.
   .. "print(os.path.dirname(d) if s.submodule_search_locations else d)"
 
 ---@param module string
----@return string[]
+---@return string[]|nil argv
+---@return string|nil reason  why the interpreter cannot be started safely
 local function probe_argv(module)
-  return {
-    M.python() --[[@as string]],
-    "-c",
-    PROBE_CODE,
-    module,
-  }
+  return M.python_argv({ "-c", PROBE_CODE, module })
+end
+
+--- Why the interpreter on the PATH cannot be used, for :checkhealth; nil when it can (or there is none).
+---@return string|nil
+function M.python_refusal()
+  if not M.python() then return nil end
+  local argv, reason = probe_argv("x")
+  return not argv and reason or nil
 end
 
 ---@param res {code: integer, signal: integer|nil, stdout: string|nil}|nil
@@ -239,8 +279,13 @@ function M.has_python_module(module)
     _exe_cache[cache_key] = true
     return true
   end
+  local argv = probe_argv(module)
+  if not argv then
+    _exe_cache[cache_key] = false
+    return false
+  end
   local ok, res = pcall(function()
-    return vim.system(probe_argv(module), { timeout = PROBE_TIMEOUT_MS }):wait()
+    return vim.system(argv, { timeout = PROBE_TIMEOUT_MS }):wait()
   end)
   local result = ok and probe_ok(res)
   if ok then probe_record(module, res) end
@@ -278,6 +323,12 @@ function M.probe_python_module(module, on_done)
     if on_done then on_done(false) end
     return
   end
+  local argv = probe_argv(module)
+  if not argv then
+    _exe_cache[cache_key] = false
+    if on_done then on_done(false) end
+    return
+  end
   if _probe_waiting[module] then
     if on_done then table.insert(_probe_waiting[module], on_done) end
     return
@@ -300,17 +351,12 @@ function M.probe_python_module(module, on_done)
     end
   end
 
-  local started = pcall(
-    vim.system,
-    probe_argv(module),
-    { timeout = PROBE_TIMEOUT_MS },
-    function(res)
-      vim.schedule(function()
-        if generation == _probe_generation then probe_record(module, res) end
-        finish(probe_ok(res))
-      end)
-    end
-  )
+  local started = pcall(vim.system, argv, { timeout = PROBE_TIMEOUT_MS }, function(res)
+    vim.schedule(function()
+      if generation == _probe_generation then probe_record(module, res) end
+      finish(probe_ok(res))
+    end)
+  end)
   if not started then finish(false) end
 end
 
