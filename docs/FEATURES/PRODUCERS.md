@@ -47,6 +47,14 @@ in a warning and the PDF is made without it.
   line has no switch for the page. **soffice** prints the page the document
   defines. The JSON form of the export filter needs LibreOffice 7.4 or later.
 - **ghostscript** turns a landscape page to fit a portrait one.
+- **On Windows, when the tool is a batch file** (`.bat`, `.cmd`), a word with
+  `%`, `^` or `"` is not handed to it, because cmd.exe would read it. That
+  concerns img2pdf with `fit = "native"` without `dpi`, magick with
+  `fit = "fill"` and soffice with `dpi`. The call ends with the error "... is a
+  batch file and was not started: ...", no PDF is made and the next producer of
+  the chain is not tried. What helps: the tool's `.exe` on the PATH before the
+  batch file, or another setting: `dpi` along with `native` for img2pdf,
+  `contain` for magick, no `dpi` for soffice.
 
 ## img2pdf creation producer
 
