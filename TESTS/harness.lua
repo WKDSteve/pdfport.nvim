@@ -196,6 +196,13 @@ function H.fake_platform(present, python)
       end
       return nil
     end,
+    program = function(name)
+      return name, false
+    end,
+    argv = function(argv)
+      return argv
+    end,
+    refusal = function() end,
     python_argv = function(args)
       if not python then return nil, "no python interpreter found on PATH" end
       return vim.list_extend({ python }, args)

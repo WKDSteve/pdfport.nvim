@@ -62,40 +62,71 @@ function M.python()
   return _python_cache
 end
 
---- What is started for the interpreter `name`: the name itself, except on Windows when it is a batch file there
---- (pyenv-win has `python.bat` on the PATH, no `python.exe`). `vim.system` finds that one (it asks `exepath`), a bare
---- libuv spawn looks for `.com` and `.exe` only: the probe said yes and the run ended with ENOENT. So both get the
---- full path. A script without extension beside the batch file (for Git Bash) is what `exepath` may name; Windows
---- cannot start it.
+--- What is started for the program `name` (a name on the PATH, or a path): `name` itself, except on Windows when it is
+--- a batch file there (pyenv-win has `python.bat` on the PATH and a `.bat` for every pip tool, no `.exe`).
+--- `vim.system` and `has` find that one (`exepath`), a bare libuv spawn looks for `.com` and `.exe` only: the check
+--- said yes and the run ended with ENOENT. So a batch file is started by its full path. A script without extension
+--- beside it (for Git Bash) is what `exepath` may name; Windows cannot start it.
 ---@param name string
----@return string
-local function python_program(name)
-  if not lib_is_windows() then return name end
-  local full = require("lib.nvim.cross.executable").path(name)
-  if not full then return name end
+---@return string program
+---@return boolean is_batch
+function M.program(name)
+  if not lib_is_windows() then return name, false end
+  local full = require("lib.nvim.cross.executable").path(name) or name
   local is_batch = require("lib.nvim.cross.batch_argv").is_batch
-  if is_batch(full) then return full end
-  if vim.fs.basename(full:gsub("\\", "/")):find(".", 1, true) then return name end
+  if is_batch(full) then return full, true end
+  if vim.fs.basename(full:gsub("\\", "/")):find(".", 1, true) then return name, false end
   for _, ext in ipairs({ ".com", ".exe", ".bat", ".cmd" }) do
-    if vim.uv.fs_stat(full .. ext) then return is_batch(ext) and full .. ext or name end
+    if vim.uv.fs_stat(full .. ext) then
+      if is_batch(ext) then return full .. ext, true end
+      return name, false
+    end
   end
-  return name
+  return name, false
 end
 
---- The command line that starts the interpreter with `args`, the same program for the probe and for a run. nil and
---- the reason when it is a batch file and cmd.exe would read a word of the line as more than a name (a `&` in a
---- folder starts a second command, and no quoting is safe): never started then.
+--- The command line to start for `argv`: `argv` itself, or with the full path when its program is a batch file. nil
+--- and the reason when cmd.exe would read a word of such a line as more than a name (a `&` in a folder starts a
+--- second command, and no quoting is safe): it must not be started then.
+---@param argv string[]
+---@return string[]|nil argv
+---@return string|nil reason
+function M.argv(argv)
+  local program, is_batch = M.program(argv[1])
+  if not is_batch then return argv end
+  local line = vim.list_extend({ program }, argv, 2)
+  local ok, why = require("lib.nvim.cross.batch_argv").check(line)
+  if not ok then return nil, ("%s is a batch file and was not started: %s"):format(argv[1], why) end
+  return line
+end
+
+--- Why the backend or producer `tool` cannot take the files `paths`, nil when it can (or does not say what it
+--- starts). Asked while the chain is walked, so that a tool that would be refused is passed over like one that is not
+--- installed.
+---@param tool PdfPort.Backend|PdfPort.Producer
+---@param paths string[]  the PDF; for a producer the output path, then the inputs
+---@return string|nil reason
+function M.refusal(tool, paths)
+  if not lib_is_windows() then return nil end
+  local programs = tool.programs
+  if type(programs) == "function" then programs = programs() end
+  local words = tool.path_words and tool.path_words(paths) or paths
+  for _, name in ipairs(programs or {}) do
+    local line, reason = M.argv(vim.list_extend({ name }, words))
+    if not line then return reason end
+  end
+  return nil
+end
+
+--- The command line that starts the interpreter with `args`, the same program for the probe and for a run (see
+--- `argv`).
 ---@param args string[]
 ---@return string[]|nil argv
 ---@return string|nil reason
 function M.python_argv(args)
   local py = M.python()
   if not py then return nil, "no python interpreter found on PATH" end
-  local argv = vim.list_extend({ python_program(py) }, args)
-  if argv[1] == py then return argv end
-  local ok, why = require("lib.nvim.cross.batch_argv").check(argv)
-  if not ok then return nil, ("%s is a batch file and was not started: %s"):format(py, why) end
-  return argv
+  return M.argv(vim.list_extend({ py }, args))
 end
 
 -- Upper bound for one `python -c "import X"` probe. A timeout counts as "module

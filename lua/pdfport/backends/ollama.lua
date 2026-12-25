@@ -31,6 +31,7 @@ local spawn_env = require("pdfport.util.spawn_env")
 local M = {
   id = "ollama",
   name = "Ollama (local multimodal)",
+  programs = { "pdftoppm" },
   capabilities = {
     markdown = true,
     tables = true,
@@ -76,7 +77,7 @@ end
 ---@param pdf_path string
 ---@param page integer
 ---@param timeout_ms integer  pdftoppm is killed after this long
----@param cb fun(png_path: string|nil, timed_out: boolean)
+---@param cb fun(png_path: string|nil, timed_out: boolean, reason: string|nil)
 local function rasterize(pdf_path, page, timeout_ms, cb)
   local tmp = vim.fn.tempname()
   local args = {
@@ -91,7 +92,11 @@ local function rasterize(pdf_path, page, timeout_ms, cb)
     pdf_path,
     tmp,
   }
-  local cmd = vim.list_extend({ "pdftoppm" }, args)
+  local cmd, refusal = platform.argv(vim.list_extend({ "pdftoppm" }, args))
+  if not cmd then
+    cb(nil, false, refusal)
+    return
+  end
 
   local function done(timed_out)
     local png = tmp .. ".png"
@@ -283,13 +288,14 @@ function M.extract(path, opts)
     end
 
     if is_vision then
-      rasterize(path, page, opts.timeout_ms or 30000, function(png, timed_out)
+      rasterize(path, page, opts.timeout_ms or 30000, function(png, timed_out, reason)
         if timed_out then
           fail(string.format("ollama: rasterizing page %d timed out", page))
           return
         end
         if not png then
-          fail_page(page, string.format("ollama: failed to rasterize page %d", page))
+          local why = reason and (": " .. reason) or ""
+          fail_page(page, string.format("ollama: failed to rasterize page %d%s", page, why))
           return
         end
         local attachment, attachment_err = require("ai.attachments").from_file(png)
@@ -301,7 +307,12 @@ function M.extract(path, opts)
         query_ollama(ai_mod, attachment, prompt, model, host, timeout_ms, collect)
       end)
     else
-      local pdftotext_argv = { "pdftotext", "-f", tostring(page), "-l", tostring(page), path, "-" }
+      local pdftotext_argv, refusal =
+        platform.argv({ "pdftotext", "-f", tostring(page), "-l", tostring(page), path, "-" })
+      if not pdftotext_argv then
+        fail("ollama: " .. tostring(refusal))
+        return
+      end
 
       -- pdftotext used to run through vim.system():wait() / vim.fn.system(),
       -- once per page. Same problem as the vision branch above: a freeze per

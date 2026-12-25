@@ -6,7 +6,7 @@
 --- Install: pip install marker-pdf
 
 local platform = require("pdfport.platform")
-local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
+local spawn_capture = require("pdfport.util.spawn")
 local collect_recursive = require("lib.nvim.fs.collect_recursive")
 
 --- See the note on `Backend` in `@types/init.lua`: declared as a class so
@@ -15,6 +15,7 @@ local collect_recursive = require("lib.nvim.fs.collect_recursive")
 local M = {
   id = "marker",
   name = "marker-pdf (AI Markdown extraction)",
+  programs = { "marker_single" },
   capabilities = {
     markdown = true,
     tables = true,

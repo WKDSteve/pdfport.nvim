@@ -98,7 +98,7 @@ function M.render_page(path, page, opts, callback)
   -- spawn_capture owns the process: a timer kills pdftoppm at the limit and the
   -- callback below runs exactly once, whichever of exit and timeout comes first.
   local timeout_ms = opts.timeout_ms or M.DEFAULT_TIMEOUT_MS
-  require("lib.nvim.cross.uv.spawn_capture")(
+  require("pdfport.util.spawn")(
     vim.list_extend({ "pdftoppm" }, args),
     { timeout_ms = timeout_ms },
     function(result)

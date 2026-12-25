@@ -87,7 +87,7 @@ or produces a PDF.
 | `public_api_spec.lua` | `require("pdfport")` itself: the argument guards, `config()`'s deep copy, `render_page`/`can_render_page_crop`, **the `github_stats.nvim` contract** (`can_create("markdown") == true`, then `create{text,from,output,on_conflict,__callback}`), `merge()`'s pinned `from = "pdf"`, the default notifications, and `setup()`'s wiring |
 | `health_spec.lua` | `:checkhealth pdfport` against a chosen tool set: every section, a fully equipped machine (no errors), a bare one (warnings, not errors), and the in-between cases — pandoc without an engine, the curl gate in front of the API keys, ai.nvim present/absent, and that the report ends by handing the `PdfPort` verb to the composer's route check (stubbed, so the file needs no registered verb) |
 | `open_done_spec.lua` | `pdfport.open`'s `on_done` signal settles exactly once on every path (it calls `setup()` and performs real opens, so it needs an editor of its own) |
-| `cache_per_call`, `terminal_config`, `open_direct_modes`, `buffer_same_name`, `crlf_views`, `preview_error_cache`, `output_is_input`, `output_written`, `soffice_cross_device`, `chromium_url`, `pandoc_resource_dir`, `python_stdout_encoding`, `python_batch`, `ollama_pdftotext_failure`, `max_pages_clamp`, `page_range_invalid`, `merge_command_paths`, `netrw_spaces`, `autocmds_idempotent`, `health_targets` (`_spec.lua`) | one regression each: the file`s header says which |
+| `cache_per_call`, `terminal_config`, `open_direct_modes`, `buffer_same_name`, `crlf_views`, `preview_error_cache`, `output_is_input`, `output_written`, `soffice_cross_device`, `chromium_url`, `pandoc_resource_dir`, `python_stdout_encoding`, `python_batch`, `batch_tools`, `ollama_pdftotext_failure`, `max_pages_clamp`, `page_range_invalid`, `merge_command_paths`, `netrw_spaces`, `autocmds_idempotent`, `health_targets` (`_spec.lua`) | one regression each: the file`s header says which |
 
 ## Ordering
 
@@ -180,8 +180,8 @@ or key, and what they see. testing.nvim's `testing perf` runs them to see which 
 poppler (pdftotext, pdftoppm, pdfinfo) runs for real, the CI legs install it; without it those sheets are a
 reported n/a. Every other program (tesseract, the producers, chafa, Python, the system opener) is a recording
 stand-in of `testing.fake_programs` on a PATH cut down to the stand-ins and poppler, so no real converter or
-window can start. On Windows a program pdfport starts through libuv (`spawn_capture`) cannot reach a `.cmd`
-stand-in: the start is made and fails, and the sheet checks pdfport's report of it (`sheet.asked`). ai.nvim is
+window can start. On Windows a stand-in is a `.cmd`, which pdfport has to find
+and start like the `.bat` a version manager installs (`platform.argv`). ai.nvim is
 a stub that answers with what it was given (no network in a sheet).
 
 ## Test sheets (real file trees)

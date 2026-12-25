@@ -5,7 +5,7 @@
 --- Install: apt install poppler-utils | brew install poppler | winget install poppler
 
 local platform = require("pdfport.platform")
-local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
+local spawn_capture = require("pdfport.util.spawn")
 local spawn_env = require("pdfport.util.spawn_env")
 
 --- See the note on `Backend` in `@types/init.lua`: declared as a class so
@@ -14,6 +14,7 @@ local spawn_env = require("pdfport.util.spawn_env")
 local M = {
   id = "pdftotext",
   name = "pdftotext (poppler-utils)",
+  programs = { "pdftotext" },
   capabilities = {
     markdown = false,
     tables = false,

@@ -60,18 +60,25 @@ function M.chain(requested)
 end
 
 ---@param requested PdfPort.BackendId|"auto"|nil
+---@param path? string  The PDF: a backend whose program must not get this path is passed over
 ---@return PdfPort.Backend|nil backend
 ---@return string|nil error_msg
-function M.resolve(requested)
-  local chain = build_chain(requested)
+function M.resolve(requested, path)
+  local chain, refused = build_chain(requested), {}
   for i = 1, #chain do
     local backend = registry.get_backend(chain[i])
     if backend then
       local ok, avail = pcall(backend.available)
-      if ok and avail then return backend, nil end
+      if ok and avail then
+        local reason = path and require("pdfport.platform").refusal(backend, { path })
+        if not reason then return backend, nil end
+        refused[#refused + 1] = "; " .. reason
+      end
     end
   end
-  return nil, string.format("pdfport: no available backend. Tried: [%s]", table.concat(chain, ", "))
+  return nil,
+    string.format("pdfport: no available backend. Tried: [%s]", table.concat(chain, ", "))
+      .. table.concat(refused)
 end
 
 ---@return PdfPort.Backend[]

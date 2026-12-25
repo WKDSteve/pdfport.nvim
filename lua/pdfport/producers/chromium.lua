@@ -13,7 +13,7 @@
 --- rather than a hand-rolled search this module used to keep in sync with
 --- `docs/install.json` by hand).
 
-local spawn_capture = require("lib.nvim.cross.uv.spawn_capture")
+local spawn_capture = require("pdfport.util.spawn")
 
 --- See the note on `Producer` in `@types/init.lua`: declared as a class so
 --- the methods defined below the literal count as implementing it.
@@ -54,6 +54,24 @@ function M.resolved_browser()
   return resolve_browser()
 end
 
+---@return string[]
+function M.programs()
+  return { resolve_browser() }
+end
+
+---@param input string
+---@return string
+local function input_url_of(input)
+  return require("lib.nvim.uri").from_fname(vim.fn.fnamemodify(input, ":p"))
+end
+
+---The input is on its line as a URL: a blank is `%20` there, which cmd.exe reads as a variable.
+---@param paths string[]
+---@return string[]
+function M.path_words(paths)
+  return { paths[1], paths[2] and input_url_of(paths[2]) }
+end
+
 ---@return boolean
 function M.available()
   return resolve_browser() ~= nil
@@ -80,7 +98,7 @@ function M.create(req)
   -- everywhere the same way.
   -- Percent-encoded: a "#" or "?" in a file name would otherwise start the
   -- fragment or query of the URL, and Chrome would print a different page.
-  local input_url = require("lib.nvim.uri").from_fname(vim.fn.fnamemodify(req.inputs[1], ":p"))
+  local input_url = input_url_of(req.inputs[1])
 
   -- Absolute like the input: the browser resolves a relative path against a folder of its own, may
   -- not write there, says so on stderr only and still exits 0.
