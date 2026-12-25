@@ -75,8 +75,8 @@ except Exception as e:
   f:write(script)
   f:close()
 
-  local python = platform.python()
-  if not python then
+  local argv, reason = platform.python_argv({ script_file })
+  if not argv then
     vim.fn.delete(script_file)
     return {
       status = "error",
@@ -84,14 +84,14 @@ except Exception as e:
       format = "markdown",
       backend = "docling",
       pages_processed = nil,
-      error = "docling: no python interpreter found on PATH",
+      error = "docling: " .. tostring(reason),
     }
   end
 
   local timeout_ms = opts.timeout_ms or 120000
 
   local spawn_opts = { timeout_ms = timeout_ms, env = spawn_env.python() }
-  spawn_capture({ python, script_file }, spawn_opts, function(spawn_result)
+  spawn_capture(argv, spawn_opts, function(spawn_result)
     vim.fn.delete(script_file)
     local result
     if spawn_result.timed_out then

@@ -258,6 +258,16 @@ return function(H)
   -- has nothing to say about their keys.
   H.falsy(has(bare, "warn", "ANTHROPIC_API_KEY"), "with no curl, the API keys are not mentioned")
 
+  -- An interpreter that must not be started (a batch file on Windows) is no missing package.
+  local refused_platform = H.fake_platform({}, "python")
+  refused_platform.python_refusal = function()
+    return "python is a batch file and was not started: why"
+  end
+  local refused = check({}, { ["pdfport.platform"] = refused_platform }, "python")
+  H.ok(has(refused, "warn", "unavailable: python is a batch file"), "the reason is reported")
+  H.falsy(has(refused, "warn", "not installed"), "and no pip package is asked for")
+  H.falsy(has(refused, "ok", "python found"), "nor is the interpreter called found")
+
   local with_curl = check({ curl = true }, {}, nil)
   H.ok(has(with_curl, "warn", "ANTHROPIC_API_KEY not set"), "with curl, a missing key is a warning")
   H.ok(has(with_curl, "warn", "GEMINI_API_KEY not set"), "for both remote backends")

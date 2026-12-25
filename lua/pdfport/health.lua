@@ -97,7 +97,12 @@ local function check_backends()
 
   -- pdfplumber
   local python = platform.python()
-  if python then
+  local refusal = python and platform.python_refusal()
+  if refusal then
+    h_warn("pdfplumber/docling unavailable: " .. refusal, {
+      "Put a python.exe on the PATH, or move the interpreter to a folder without blanks and special characters",
+    })
+  elseif python then
     h_ok(python .. " found")
     if platform.has_python_module("pdfplumber") then
       h_ok("pdfplumber: available")
@@ -126,7 +131,7 @@ local function check_backends()
   end
 
   -- docling: the same interpreter the backend runs ("python" or "py" on Windows)
-  if python then
+  if python and not refusal then
     if platform.has_python_module("docling") then
       h_ok("docling: available")
     else

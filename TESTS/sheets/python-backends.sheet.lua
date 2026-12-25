@@ -1,10 +1,14 @@
 -- Feature sheet: a user who picks a Python backend (pdfplumber, docling) or marker as `default_backend` gets
 -- the PDF through it. The first `:PdfPort backends` asks Python in the background whether the modules import;
 -- then `:PdfPort text` runs the backend's script through Python, or `marker_single`. python3 and marker_single
--- are recording stand-ins that print the text (no model, no conversion in a sheet); on Windows libuv cannot
--- start a `.cmd` stand-in, there each start is made and pdfport reports it failed. Once by hand: the real
--- backends on a table-heavy PDF (manual below).
+-- are recording stand-ins that print the text (no model, no conversion in a sheet). On Windows python3 is a `.cmd`
+-- then, as with pyenv-win, and has to run all the same; marker_single is started by its bare name, which libuv does not
+-- find there: the start is made and pdfport reports it failed. Once by hand: the real backends on a table-heavy PDF
+-- (manual below).
 local S = 'dofile(vim.fn.getcwd() .. "/TESTS/support/sheet.lua")'
+-- How often Python ran a script (not the probe, `-c`).
+local RUNS =
+  [[#vim.tbl_filter(function(c) return (c.argv[1] or ""):find("%.py$") ~= nil end, _G.sheet.calls("python3"))]]
 local function setup(backend)
   return ('_G.sheet.setup({ default_backend = "%s", extract_opts = { cache = false } })'):format(
     backend
@@ -44,20 +48,20 @@ return {
       note = "extract through pdfplumber",
     },
     {
-      wait = [[_G.sheet.asked("python3", 1, "%.py$")]],
-      timeout = 5000,
+      wait = RUNS .. " == 1",
+      timeout = 10000,
       note = "pdfplumber's script ran in Python",
     },
     {
-      wait = [[not _G.sheet.uv_reaches_stand_ins() or _G.sheet.window_with("Text through Python", false) ~= nil]],
+      wait = [[_G.sheet.window_with("Text through Python", false) ~= nil]],
       timeout = 5000,
       note = "its text is shown",
     },
     { lua = setup("docling"), note = "the user switches to docling" },
     { keys = ":PdfPort text doc.pdf<CR>", ignore_errmsg = true, note = "extract through docling" },
     {
-      wait = [[_G.sheet.asked("python3", 2, "%.py$")]],
-      timeout = 5000,
+      wait = RUNS .. " == 2",
+      timeout = 10000,
       note = "docling's script ran in Python",
     },
     { lua = setup("marker"), note = "the user switches to marker" },
