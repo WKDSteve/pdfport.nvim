@@ -24,19 +24,31 @@ return function(H)
   -- then be compared against.
   local pdf = H.tempfile("-dispatch-spec.pdf", { "%PDF-1.4 fake" })
 
-  ---Run dispatch and wait for the single result it schedules.
+  ---Run dispatch and wait for the single result it schedules, or for the renderer of the modes that have none.
   ---@param opts table
   ---@return table|nil result
   ---@return integer calls
   local function dispatch(opts)
-    local got, calls = nil, 0
+    local got, calls, rendered = nil, 0, false
     dispatcher.dispatch(opts, function(result)
       calls = calls + 1
       got = result
+    end, function()
+      rendered = true
     end)
     vim.wait(2000, function()
-      return calls > 0
+      return calls > 0 or rendered
     end, 5)
+    if rendered then
+      -- whatever dispatch scheduled besides the renderer has run after this
+      local drained = false
+      vim.schedule(function()
+        drained = true
+      end)
+      vim.wait(2000, function()
+        return drained
+      end, 5)
+    end
     return got, calls
   end
 
