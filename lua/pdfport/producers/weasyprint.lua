@@ -4,6 +4,7 @@
 --- First choice for HTML: clean CSS Paged Media support. Install:
 --- pip install weasyprint
 
+local page_options = require("pdfport.util.page_options")
 local platform = require("pdfport.platform")
 local spawn_capture = require("pdfport.util.spawn")
 
@@ -18,9 +19,14 @@ local M = {
   capabilities = {
     batch = false,
     lossless = false,
-    styling = true,
     toc = false,
     remote = false,
+  },
+  page_options = {
+    page_size = true,
+    margin = true,
+    dpi = true,
+    fit = "HTML flows onto the page, there is nothing to fit",
   },
 }
 
@@ -29,10 +35,37 @@ function M.available()
   return platform.has("weasyprint")
 end
 
+---Size and margin have no switch of their own, they go through a user stylesheet. The page's own
+---CSS stands above such a stylesheet, except for what is `!important`.
+---@param layout PdfPort.PageLayout
+---@return PdfPort.PageArgs
+function M.page_args(layout)
+  local args, rules, file = {}, {}, nil
+  local size = layout.page_size
+  if size then
+    rules[#rules + 1] = ("size: %smm %smm !important;"):format(
+      page_options.number(size.width),
+      page_options.number(size.height)
+    )
+  end
+  if layout.margin then
+    rules[#rules + 1] = ("margin: %smm !important;"):format(page_options.number(layout.margin))
+  end
+  if #rules > 0 then
+    local css = "@page { " .. table.concat(rules, " ") .. " }\n"
+    file = require("pdfport.util.tmpfile").write_page_file(css, "css")
+    vim.list_extend(args, { "--stylesheet", file })
+  end
+  if layout.dpi then vim.list_extend(args, { "--dpi", tostring(layout.dpi) }) end
+  return { args = args, ignored = {}, file = file }
+end
+
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)
-  local argv = { "weasyprint", req.inputs[1], req.output }
+  local argv = { "weasyprint" }
+  vim.list_extend(argv, req.page_args or {})
+  vim.list_extend(argv, { req.inputs[1], req.output })
 
   local timeout_ms = req.timeout_ms or 60000
 

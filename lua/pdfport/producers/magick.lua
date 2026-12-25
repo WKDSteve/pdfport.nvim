@@ -22,15 +22,64 @@ local M = {
   capabilities = {
     batch = true,
     lossless = false,
-    styling = false,
     toc = false,
     remote = false,
+  },
+  page_options = {
+    page_size = true,
+    margin = true,
+    dpi = true,
+    fit = true,
   },
 }
 
 ---@return boolean
 function M.available()
   return platform.has("magick")
+end
+
+---@internal Used with `page_size` when no `dpi` is set.
+local DEFAULT_DPI = 300
+
+---@param layout PdfPort.PageLayout
+---@return PdfPort.PageArgs
+function M.page_args(layout)
+  local args, ignored = {}, {}
+  local size, margin, fit = layout.page_size, layout.margin, layout.fit
+  local dpi = layout.dpi or DEFAULT_DPI
+  local px = function(mm)
+    return math.max(1, math.floor(mm / 25.4 * dpi + 0.5))
+  end
+
+  if size then
+    local border = margin and px(margin) or 0
+    if margin == 0 then border = 0 end
+    local page_w, page_h = px(size.width), px(size.height)
+    local w, h = math.max(1, page_w - 2 * border), math.max(1, page_h - 2 * border)
+    if fit == "native" and not layout.dpi then
+      ignored.fit = '"native" needs dpi with ImageMagick, the image is fitted into the page'
+      fit = nil
+    end
+    if fit ~= "native" then
+      vim.list_extend(args, { "-resize", ("%dx%d%s"):format(w, h, fit == "fill" and "^" or "") })
+    end
+    vim.list_extend(args, { "-background", "white", "-gravity", "center" })
+    -- The first -extent cuts what is larger than the room inside the margins, the second adds them.
+    vim.list_extend(args, { "-extent", ("%dx%d"):format(w, h) })
+    if border > 0 then vim.list_extend(args, { "-extent", ("%dx%d"):format(page_w, page_h) }) end
+  elseif margin and not layout.dpi then
+    ignored.margin = "ImageMagick needs page_size or dpi for it"
+    return { args = args, ignored = ignored }
+  elseif margin and margin > 0 then
+    vim.list_extend(
+      args,
+      { "-bordercolor", "white", "-border", ("%dx%d"):format(px(margin), px(margin)) }
+    )
+  end
+  if size or layout.dpi then
+    vim.list_extend(args, { "-units", "PixelsPerInch", "-density", tostring(dpi) })
+  end
+  return { args = args, ignored = ignored }
 end
 
 ---@param req PdfPort.InternalCreateOpts
@@ -40,6 +89,7 @@ function M.create(req)
   for _, input in ipairs(req.inputs) do
     argv[#argv + 1] = input
   end
+  vim.list_extend(argv, req.page_args or {})
   argv[#argv + 1] = req.output
 
   local timeout_ms = req.timeout_ms or 60000
