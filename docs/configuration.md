@@ -28,6 +28,10 @@ require("pdfport").setup({
     },
   },
   create_opts = {
+    page_size  = nil,               -- "A5"|"A5 landscape"|"148mm x 210mm"|...; see "Page options"
+    margin     = nil,               -- one length for all sides: "20mm" (mm, cm, in, pt)
+    dpi        = nil,               -- whole number, 1 to 2400
+    fit        = nil,               -- "contain"|"fill"|"native", with page_size
     title      = nil,               -- pandoc only (markdown/text): document title
     toc        = nil,               -- pandoc only: true adds a table of contents
     template   = nil,               -- pandoc only: template file (--template)
@@ -70,17 +74,42 @@ corresponding default is kept in force. A value that must be a table
 So is a value of the right type but out of range -- currently
 `render_opts.terminal_dpi` (must be a positive number) and
 `render_opts.terminal_size_ratio.width`/`.height` (must be a number in
-`(0, 1]`, since they scale `vim.o.columns`/`vim.o.lines`). Every rejection
+`(0, 1]`, since they scale `vim.o.columns`/`vim.o.lines`), and the four
+[page options](#page-options). Every rejection
 is reported once via `vim.notify` and stays visible afterwards under
 `:checkhealth pdfport`'s `pdfport: config` section.
 
 Keys that describe one call (`extract_opts.path`, `render_opts.path` and
 `.backend_id`, and `create_opts.inputs`, `.text`, `.bufnr`, `.output`,
 `.from`, `.producer_id`, `.on_conflict`, `.opts`) have no effect in
-`setup()`. The same holds for `create_opts.page_size`, `.margin`, `.dpi` and
-`.fit`, which no producer reads: page layout comes from a pandoc `template` or
-from the HTML's own CSS. All of them are dropped without a notification; only
-the health section names them.
+`setup()`. They are dropped without a notification; only the health section
+names them.
+
+### Page options
+
+`create_opts.page_size`, `.margin`, `.dpi` and `.fit` have no default: unset,
+every tool decides as it does without this plugin. A call sets them in its own
+`opts`, `false` there switches off the value of `setup()`:
+
+```lua
+require("pdfport").create({
+  inputs = { "scan.png" },
+  opts = { page_size = "A4", margin = "15mm", fit = "contain" },
+})
+```
+
+- `page_size`: A0 to A6, B4, B5 (ISO), Letter, Legal, Tabloid, in any case and
+  optionally followed by `landscape`; or width x height with units, like
+  `148mm x 210mm`.
+- `margin`: one length for all four sides.
+- `fit`: `contain` (the default with `page_size`) shows the whole image, `fill`
+  covers the page and cuts the rest off, `native` keeps the image's size.
+
+An invalid value in a call is an error and nothing is started; in `setup()` it is
+reported and left out. An option the chosen producer cannot apply is named in a
+warning and the PDF is made without it: every time when the call set it, once
+per session when it came from `setup()`. Which producer applies what is in
+[PRODUCERS.md](FEATURES/PRODUCERS.md#page-options).
 
 ### Progress indicator
 
