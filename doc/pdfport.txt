@@ -82,10 +82,6 @@ Pass a table to |pdfport.setup()|.  All keys are optional.
   render_opts.terminal_size_ratio   table    { width, height } fraction of editor size
                                              used by the terminal image (default: 0.9/0.8)
   create_opts        table     Options for pdfport.create() (see |pdfport-producers|)
-    page_size        string    Default: "A4"
-    margin           string    Default: "20mm"
-    dpi              integer   Image path only (default: 300)
-    fit              string    "contain"|"fill"|"native" (default: "contain")
     title            string?   pandoc only (markdown/text): document title
     toc              boolean?  pandoc only: adds a table of contents
     template         string?   pandoc only: template file (--template)
@@ -262,7 +258,7 @@ require("pdfport").create({opts})
                            using inputs; required with text/bufnr
     producer_id  string?   Specific producer; nil = use create_chain
     on_conflict  string?   "overwrite"|"suffix"|"error" (default: "overwrite")
-    opts         table?    page_size/margin/dpi/fit/title/toc/template/timeout_ms
+    opts         table?    title/toc/template/timeout_ms
     __callback   function? Called as callback(result: PdfPort.CreateResult);
                            default notifies success/failure
 

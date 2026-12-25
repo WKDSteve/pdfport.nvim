@@ -72,10 +72,6 @@ local KNOWN = {
     pages = true,
   },
   create_opts = {
-    page_size = true,
-    margin = true,
-    dpi = true,
-    fit = true,
     title = true,
     toc = true,
     template = true,
@@ -93,9 +89,10 @@ local KNOWN = {
   debug = true,
 }
 
----Keys of the option tables that name one call, not a default: nothing ever read them from
----`setup()`, the call's own value always decided. Earlier versions accepted them, so an old
----config keeps loading without a warning; `:checkhealth pdfport` names what it still carries.
+---Keys of the option tables that `setup()` cannot act on: those that name one call, not a default
+---(the call's own value always decided), and `create_opts.page_size`, `.margin`, `.dpi` and `.fit`,
+---which no producer reads. Earlier versions accepted them, so an old config keeps loading without a
+---warning; `:checkhealth pdfport` names what it still carries.
 ---@type table<string, string[]>
 local NO_EFFECT = {
   extract_opts = { "path" },
@@ -109,6 +106,10 @@ local NO_EFFECT = {
     "producer_id",
     "on_conflict",
     "opts",
+    "page_size",
+    "margin",
+    "dpi",
+    "fit",
   },
 }
 

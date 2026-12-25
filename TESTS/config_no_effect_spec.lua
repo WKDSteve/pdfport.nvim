@@ -22,6 +22,10 @@ return function(H)
       producer_id = "pandoc",
       on_conflict = "error",
       opts = { dpi = 1 },
+      page_size = "A5",
+      margin = "10mm",
+      dpi = 150,
+      fit = "fill",
       toc = true,
     },
   }
@@ -47,9 +51,12 @@ return function(H)
   end
 
   local issues = table.concat(config.issues(), "\n")
-  H.eq(#config.issues(), 11, "one line per ignored key: " .. issues)
+  H.eq(#config.issues(), 15, "one line per ignored key: " .. issues)
   H.ok(issues:find("'render_opts.backend_id' has no effect", 1, true), "named: " .. issues)
 
   config.setup({})
   H.eq(#config.issues(), 0, "the next setup() starts clean")
+  for _, key in ipairs({ "page_size", "margin", "dpi", "fit" }) do
+    H.eq(config.get().create_opts[key], nil, "create_opts." .. key .. " has no default")
+  end
 end
