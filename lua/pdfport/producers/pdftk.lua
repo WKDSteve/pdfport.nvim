@@ -19,9 +19,14 @@ local M = {
   capabilities = {
     batch = true,
     lossless = true,
-    styling = false,
     toc = false,
     remote = false,
+  },
+  page_options = {
+    page_size = "pdftk copies the pages unchanged",
+    margin = "pdftk copies the pages unchanged",
+    dpi = "pdftk copies the pages unchanged",
+    fit = "pdftk copies the pages unchanged",
   },
 }
 

@@ -28,9 +28,14 @@ local M = {
   capabilities = {
     batch = false,
     lossless = false,
-    styling = false,
     toc = false,
     remote = false,
+  },
+  page_options = {
+    page_size = "LibreOffice prints the page the document defines",
+    margin = "LibreOffice prints the page the document defines",
+    dpi = true,
+    fit = "LibreOffice prints the page the document defines",
   },
 }
 
@@ -88,6 +93,35 @@ function M.available()
   return resolve_soffice() ~= nil
 end
 
+---@internal The PDF export filter of each kind of document.
+local FILTER = {
+  docx = "writer_pdf_Export",
+  odt = "writer_pdf_Export",
+  xlsx = "calc_pdf_Export",
+  pptx = "impress_pdf_Export",
+}
+
+---@internal The values `MaxImageResolution` knows.
+local RESOLUTIONS = { [75] = true, [150] = true, [300] = true, [600] = true, [1200] = true }
+
+---`dpi` is the highest resolution of the images in the PDF. The one word is what `--convert-to` gets.
+---@param layout PdfPort.PageLayout
+---@param inputs string[]
+---@return PdfPort.PageArgs
+function M.page_args(layout, inputs)
+  if not layout.dpi then return { args = {}, ignored = {} } end
+  if not RESOLUTIONS[layout.dpi] then
+    return { args = {}, ignored = { dpi = "LibreOffice knows only 75, 150, 300, 600 and 1200" } }
+  end
+  local ext = vim.fn.fnamemodify(inputs[1], ":e"):lower()
+  if not FILTER[ext] then
+    return { args = {}, ignored = { dpi = "only for docx, odt, xlsx and pptx" } }
+  end
+  local word = 'pdf:%s:{"ReduceImageResolution":{"type":"boolean","value":"true"},'
+    .. '"MaxImageResolution":{"type":"long","value":"%d"}}'
+  return { args = { word:format(FILTER[ext], layout.dpi) }, ignored = {} }
+end
+
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)
@@ -114,7 +148,7 @@ function M.create(req)
     binary,
     "--headless",
     "--convert-to",
-    "pdf",
+    req.page_args and req.page_args[1] or "pdf",
     "--outdir",
     outdir,
     input,

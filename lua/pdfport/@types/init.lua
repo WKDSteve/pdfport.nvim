@@ -135,7 +135,6 @@
 ---@class PdfPort.ProducerCapabilities
 ---@field batch boolean      # Multiple inputs → one document
 ---@field lossless boolean   # Embeds source data unchanged
----@field styling boolean    # The output can be styled: pandoc takes `opts.template`, weasyprint follows the HTML's own CSS
 ---@field toc boolean        # Can generate a table of contents
 ---@field remote boolean     # Requires network access
 
@@ -149,6 +148,10 @@
 ---@field on_conflict? "overwrite"|"suffix"|"error"
 ---@field opts? PdfPort.CreateOpts
 ---@field __callback? fun(result: PdfPort.CreateResult): nil
+---@field page_size? string|false   # "A5", "A5 landscape", "148mm x 210mm"; this and the next three go in `opts` or in setup(); false: without the value of setup()
+---@field margin? string|false      # One length for all sides: "20mm"
+---@field dpi? integer|false        # Image resolution; what each producer does with it: docs/FEATURES/PRODUCERS.md
+---@field fit? "contain"|"fill"|"native"|false
 ---@field title? string
 ---@field toc? boolean
 ---@field template? string
@@ -166,14 +169,35 @@
 ---@field inputs string[]
 ---@field output string
 ---@field on_conflict "overwrite"|"suffix"|"error"
+---@field page_layout? PdfPort.PageLayout  # The four page options as numbers, nil when none is set
+---@field page_args? string[]   # What the producer's own `page_args` answered
 ---@field resource_dir? string  # Where relative links of a buffer input resolve (pandoc); default: the input's folder
 ---@field __callback? fun(result: PdfPort.CreateResult): nil
+
+---@class PdfPort.PageSize
+---@field width number       # mm, already turned for landscape
+---@field height number      # mm
+---@field name? string       # Lower-case paper name, nil for a size in units
+---@field landscape? boolean
+
+---@class PdfPort.PageLayout
+---@field page_size? PdfPort.PageSize
+---@field margin? number     # mm
+---@field dpi? integer
+---@field fit? "contain"|"fill"|"native"
+
+---@class PdfPort.PageArgs
+---@field args string[]                   # Words for the command line, one element each
+---@field ignored table<string, string>   # Option -> why this combination cannot be applied
+---@field file? string                    # A temporary file the words name; removed after the run
 
 ---@class PdfPort.Producer
 ---@field id PdfPort.ProducerId
 ---@field name string
 ---@field accepts PdfPort.InputKind[]
 ---@field capabilities PdfPort.ProducerCapabilities
+---@field page_options? table<"page_size"|"margin"|"dpi"|"fit", true|string>  # true: applied; a string (or nothing): not applied, and why
+---@field page_args? fun(layout: PdfPort.PageLayout, inputs: string[]): PdfPort.PageArgs  # Gets only the options that are `true` above
 ---@field programs? string[]|fun(): string[]  # Programs that get the input and output paths as arguments (platform.refusal)
 ---@field path_words? fun(paths: string[]): string[]  # What of {output, inputs...} is on its command line, when not just that
 ---@field available fun(): boolean

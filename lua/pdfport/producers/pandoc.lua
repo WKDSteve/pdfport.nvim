@@ -7,6 +7,7 @@
 --- (pandoc >= 3.1.11 supports --pdf-engine=typst) → xelatex → lualatex →
 --- pdflatex. Install: apt/brew/winget install pandoc, plus one engine.
 
+local page_options = require("pdfport.util.page_options")
 local platform = require("pdfport.platform")
 local spawn_capture = require("pdfport.util.spawn")
 local spawn_env = require("pdfport.util.spawn_env")
@@ -22,9 +23,14 @@ local M = {
   capabilities = {
     batch = false,
     lossless = false,
-    styling = true,
     toc = true,
     remote = false,
+  },
+  page_options = {
+    page_size = true,
+    margin = true,
+    dpi = true,
+    fit = "text flows onto the page, there is nothing to fit",
   },
 }
 
@@ -54,6 +60,49 @@ end
 ---@return boolean
 function M.available()
   return platform.has("pandoc") and resolve_engine() ~= nil
+end
+
+---@internal The names typst has for the paper sizes that are not just the lower-case name.
+local TYPST_PAPER = {
+  b4 = "iso-b4",
+  b5 = "iso-b5",
+  letter = "us-letter",
+  legal = "us-legal",
+  tabloid = "us-tabloid",
+}
+
+---LaTeX takes the page from the geometry package. Pandoc's typst template has a paper name and a
+---dictionary of margins; `-V` cannot build a dictionary, so the margin goes through a defaults file.
+---@param layout PdfPort.PageLayout
+---@return PdfPort.PageArgs
+function M.page_args(layout)
+  local args, ignored, file = {}, {}, nil
+  local size = layout.page_size
+  local margin = layout.margin and page_options.number(layout.margin) .. "mm"
+  local variable = function(text)
+    vim.list_extend(args, { "--variable", text })
+  end
+
+  if resolve_engine() == "typst" then
+    if size and size.name and not size.landscape then
+      variable("papersize=" .. (TYPST_PAPER[size.name] or size.name))
+    elseif size then
+      ignored.page_size = "with typst pandoc takes only a paper name in portrait"
+    end
+    if margin then
+      local text = ("variables:\n  margin:\n    x: %s\n    y: %s\n"):format(margin, margin)
+      file = require("pdfport.util.tmpfile").write_page_file(text, "yaml")
+      vim.list_extend(args, { "--defaults", file })
+    end
+  else
+    if size then
+      variable("geometry:paperwidth=" .. page_options.number(size.width) .. "mm")
+      variable("geometry:paperheight=" .. page_options.number(size.height) .. "mm")
+    end
+    if margin then variable("geometry:margin=" .. margin) end
+  end
+  if layout.dpi then args[#args + 1] = "--dpi=" .. layout.dpi end
+  return { args = args, ignored = ignored, file = file }
 end
 
 ---@param req PdfPort.InternalCreateOpts
@@ -86,6 +135,7 @@ function M.create(req)
     "--pdf-engine=" .. engine,
     "--resource-path=" .. resource_dir,
   }
+  vim.list_extend(argv, req.page_args or {})
   if req.toc then argv[#argv + 1] = "--toc" end
   if req.title and req.title ~= "" then
     argv[#argv + 1] = "--metadata"

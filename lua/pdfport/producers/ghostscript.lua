@@ -7,6 +7,7 @@
 --- the most commonly pre-installed of the three. Executable name varies by
 --- platform: `gs` (Unix), `gswin64c`/`gswin32c` (Windows).
 
+local page_options = require("pdfport.util.page_options")
 local platform = require("pdfport.platform")
 local spawn_capture = require("pdfport.util.spawn")
 
@@ -20,9 +21,14 @@ local M = {
   capabilities = {
     batch = true,
     lossless = false,
-    styling = false,
     toc = false,
     remote = false,
+  },
+  page_options = {
+    page_size = true,
+    margin = "Ghostscript has no switch for it",
+    dpi = true,
+    fit = true,
   },
 }
 
@@ -42,6 +48,36 @@ end
 ---@return boolean
 function M.available()
   return resolve_exe() ~= nil
+end
+
+---@param layout PdfPort.PageLayout
+---@return PdfPort.PageArgs
+function M.page_args(layout)
+  local args, ignored = {}, {}
+  local size, dpi = layout.page_size, layout.dpi
+  if size then
+    vim.list_extend(args, {
+      "-dDEVICEWIDTHPOINTS=" .. page_options.number(size.width / 25.4 * 72),
+      "-dDEVICEHEIGHTPOINTS=" .. page_options.number(size.height / 25.4 * 72),
+      "-dFIXEDMEDIA",
+      "-dPDFFitPage",
+      -- without it the CropBox of the input stays, and a viewer shows that instead of the new page
+      "-dModifiesPageSize=true",
+    })
+    if layout.fit and layout.fit ~= "contain" then
+      ignored.fit = 'Ghostscript knows only "contain", the pages are fitted that way'
+    end
+  end
+  if dpi then
+    for _, kind in ipairs({ "Color", "Gray", "Mono" }) do
+      vim.list_extend(args, {
+        ("-dDownsample%sImages=true"):format(kind),
+        ("-d%sImageResolution=%d"):format(kind, dpi),
+        ("-d%sImageDownsampleThreshold=1.0"):format(kind),
+      })
+    end
+  end
+  return { args = args, ignored = ignored }
 end
 
 ---@param req PdfPort.InternalCreateOpts
@@ -68,6 +104,7 @@ function M.create(req)
     "-sDEVICE=pdfwrite",
     "-sOutputFile=" .. req.output,
   }
+  vim.list_extend(argv, req.page_args or {})
   for _, input in ipairs(req.inputs) do
     argv[#argv + 1] = input
   end

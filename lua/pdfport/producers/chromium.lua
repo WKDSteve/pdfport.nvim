@@ -25,9 +25,14 @@ local M = {
   capabilities = {
     batch = false,
     lossless = false,
-    styling = false,
     toc = false,
     remote = false,
+  },
+  page_options = {
+    page_size = "the browser has no switch for it, use @page in the HTML's own CSS",
+    margin = "the browser has no switch for it, use @page in the HTML's own CSS",
+    dpi = "the browser has no switch for it",
+    fit = "the browser has no switch for it",
   },
 }
 

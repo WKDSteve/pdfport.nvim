@@ -20,9 +20,14 @@ local M = {
   capabilities = {
     batch = true,
     lossless = true,
-    styling = false,
     toc = false,
     remote = false,
+  },
+  page_options = {
+    page_size = "qpdf copies the pages unchanged",
+    margin = "qpdf copies the pages unchanged",
+    dpi = "qpdf copies the pages unchanged",
+    fit = "qpdf copies the pages unchanged",
   },
 }
 

@@ -54,6 +54,16 @@ function M.write_buffer(bufnr, kind)
   return path
 end
 
+---A small file of page settings (CSS, YAML) for a producer whose tool takes them from a file only.
+---@param content string
+---@param ext string
+---@return string path
+function M.write_page_file(content, ext)
+  local path = tmp_path("text"):gsub("%.txt$", "") .. "." .. ext
+  vim.fn.writefile(vim.split(content, "\n", { plain = true }), path)
+  return path
+end
+
 ---@param path string
 ---@return nil
 function M.cleanup(path)
