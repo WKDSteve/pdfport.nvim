@@ -177,6 +177,16 @@ return function(H)
     H.match(raised.error, "boom", "with its message")
     H.eq(vim.uv.fs_stat(dir .. "/o-1.pdf"), nil, "and the claimed name is free again")
 
+    -- a margin and a page that do not go together: the message says which of them comes from setup()
+    composer._set_config({ create_opts = { margin = "80mm" }, create_chain = {} })
+    local clash = create("able", { page_size = "A6" }).error
+    H.match(clash, 'margin = "80mm" from setup%(%)', "the margin of setup() is named as such")
+    H.match(clash, '%(page_size = "A6"%)', "the size of the call without it")
+    composer._set_config({ create_opts = { page_size = "A6" }, create_chain = {} })
+    clash = create("able", { margin = "80mm" }).error
+    H.match(clash, 'margin = "80mm" leaves', "the other way round")
+    H.match(clash, 'page_size = "A6" from setup%(%)', "the size of setup() is named")
+
     -- from setup(): applied, switched off by false, named once when it cannot be applied
     composer._set_config({ create_opts = { page_size = "A5" }, create_chain = {} })
     create("able")

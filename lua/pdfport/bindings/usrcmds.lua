@@ -11,6 +11,7 @@
 
 local composer = require("lib.nvim.bindings.usercmd.composer")
 local notify = require("pdfport.util.notify").create("[pdfport.usrcmds]")
+local page_options = require("pdfport.util.page_options")
 local page_range = require("pdfport.util.page_range")
 local expand_path = require("lib.nvim.cross.fs.expand_path")
 
@@ -84,6 +85,73 @@ local function resolve_path(explicit)
   return nil
 end
 
+---@internal
+---What `:PdfPort create` was given: the file and the page options.
+---
+---The composer binds `key=value` words too (`kv` of the route, for completion and help), but takes
+---the last of two equal keys, leaves an unknown key as a file name and reads a file called
+---`dpi=300.png` as an option. So the words are read here again, as typed.
+---@param words string[]  the arguments after `create`
+---@return string|nil path
+---@return table|nil opts  nil when no page option was given
+---@return string|nil error_msg
+local function parse_create(words)
+  local function exists(word)
+    return vim.uv.fs_stat(expand_path(word)) ~= nil
+  end
+
+  local files, named = {}, {}
+  for _, word in ipairs(words) do
+    -- A folder in front of the "=" makes it a path, not the name of an option.
+    local key, value = word:match("^([^=/\\~]+)=(.*)$")
+    if key and vim.tbl_contains(page_options.KEYS, key) then
+      named[#named + 1] = { word = word, key = key, value = value }
+    elseif key and not exists(word) then
+      return nil,
+        nil,
+        ("unknown option '%s' (known: %s)"):format(key, table.concat(page_options.KEYS, ", "))
+    else
+      files[#files + 1] = word
+    end
+  end
+
+  local opts = {}
+  for _, item in ipairs(named) do
+    if #files == 0 and exists(item.word) then
+      files[1] = item.word
+    elseif opts[item.key] ~= nil then
+      return nil, nil, ("option '%s' is given twice"):format(item.key)
+    elseif item.value == "false" then
+      opts[item.key] = false
+    elseif item.key == "dpi" and item.value:match("^%d+$") then
+      opts.dpi = tonumber(item.value)
+    else
+      opts[item.key] = item.value
+    end
+  end
+
+  if next(opts) == nil then return files[1], nil end
+  if #files > 1 then
+    return nil,
+      nil,
+      ("unexpected argument '%s' (a blank inside a value is typed as \"\\ \", like page_size=A5\\ landscape)"):format(
+        files[2]
+      )
+  end
+  return files[1], opts
+end
+
+---@internal Values offered after `page_size=`; the blank is escaped, as it has to be typed.
+---@return string[]
+local function page_size_values()
+  local values = vim.list_extend({}, page_options.SIZE_NAMES)
+  for _, name in ipairs(page_options.SIZE_NAMES) do
+    values[#values + 1] = name .. "\\ landscape"
+  end
+  values[#values + 1] = "false"
+  return values
+end
+
 ---@internal Shared by the "backends" and "producers" routes: both just show
 ---registry.diagnostics() (backends+producers together) in a titled scratch
 ---window, or notify with the plain text if lib.nvim's scratch helper is
@@ -154,7 +222,7 @@ function M.register(pdfport)
   end
 
   --- Shared "no path found" guard, mirroring the original per-command error text.
-  ---@param ctx Lib.UserCmd.Composer.Ctx
+  ---@param ctx Lib.UserCmd.Composer.Ctx|{ args: { path: string|nil } }
   ---@param label string
   ---@return string|nil
   local function require_path(ctx, label)
@@ -264,11 +332,42 @@ function M.register(pdfport)
             desc = "File to convert: image, markdown, html, text or office document",
           },
         },
+        kv = {
+          {
+            key = "page_size",
+            type = "STRING",
+            values = page_size_values(),
+            desc = "Paper: A5, A5\\ landscape or 148mmx210mm; false: not the one of setup()",
+          },
+          {
+            key = "margin",
+            type = "STRING",
+            values = { "10mm", "15mm", "20mm", "0.5in", "1in", "false" },
+            desc = "Margin on all four sides, with a unit: 20mm; false: not the one of setup()",
+          },
+          {
+            key = "dpi",
+            type = "STRING",
+            values = { "75", "150", "300", "600", "1200", "false" },
+            desc = "Image resolution, 1 to 2400; false: not the one of setup()",
+          },
+          {
+            key = "fit",
+            type = "STRING",
+            values = { "contain", "fill", "native", "false" },
+            desc = "Image on the page: contain, fill or native; false: not the one of setup()",
+          },
+        },
         desc = "Create a PDF from a source file (path arg, cfile, or current buffer)",
         run = function(ctx)
-          local path = require_path(ctx, "PdfPort create")
+          local explicit, opts, err = parse_create(vim.list_slice(ctx.raw.fargs, #ctx.path + 1))
+          if err then
+            notify.error("PdfPort create: " .. err)
+            return
+          end
+          local path = require_path({ args = { path = explicit } }, "PdfPort create")
           if not path then return end
-          pdfport.create({ inputs = { path } })
+          pdfport.create({ inputs = { path }, opts = opts })
         end,
       },
 

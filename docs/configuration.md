@@ -98,6 +98,9 @@ require("pdfport").create({
 })
 ```
 
+The command takes them too, see
+[commands.md](commands.md): `:PdfPort create scan.png page_size=A4 margin=15mm`.
+
 - `page_size`: A0 to A6, B4, B5 (ISO), Letter, Legal, Tabloid, in any case and
   optionally followed by `landscape`; or width x height with units, like
   `148mm x 210mm`.

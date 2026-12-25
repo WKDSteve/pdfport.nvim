@@ -15,7 +15,7 @@ completing with no input yet).
 | `:PdfPort system [path]`   | Open with system application               |
 | `:PdfPort terminal [path] [pages=…]` | Render as terminal image (prompts for a page range unless `pages=` is given) |
 | `:PdfPort backends`        | List all registered backends with live availability |
-| `:PdfPort create [path]`   | Create a PDF from an image/markdown/text/html/office file (path arg, `<cfile>`, or current buffer) |
+| `:PdfPort create [path] [page_size=…] [margin=…] [dpi=…] [fit=…]` | Create a PDF from an image/markdown/text/html/office file (path arg, `<cfile>`, or current buffer) |
 | `:PdfPort merge <output.pdf> <a.pdf> <b.pdf> ...` | Merge two or more PDFs into one (the output must not be one of the inputs) |
 | `:PdfPort producers`       | List all registered creation producers with live availability |
 | `:PdfPort health`          | Run `:checkhealth pdfport`            |
@@ -49,6 +49,25 @@ the backend that reads the PDF is `pdftotext`, `pdfplumber`, `tesseract` or
 document and report the result as partial. `claude` and `gemini` do not take
 a page selection either: they send the whole PDF and report the result as
 partial too.
+
+**Page options of `create`:** `page_size=`, `margin=`, `dpi=` and `fit=` are the
+[page options](configuration.md#page-options) for this one call, in any order.
+`<Tab>` offers the names, then values.
+
+```vim
+:PdfPort create scan.png page_size=A5 margin=10mm
+:PdfPort create scan.png page_size=A5\ landscape fit=fill
+:PdfPort create scan.png page_size=148mmx210mm dpi=300
+:PdfPort create scan.png page_size=false
+```
+
+- A blank inside a value is typed as `\ `, as in a path. A size in units needs none.
+- `false` leaves out the value of `setup()`.
+- An invalid value, an unknown name before the `=`, the same option twice or a
+  further argument beside the options is reported and nothing is started.
+- A file whose name has a `=` stays usable: an existing `a=b.png` is the input.
+  With a name like `dpi=300.png` it is the input when no other file is given;
+  `./dpi=300.png` always is.
 
 See [docs/BINDINGS.md](BINDINGS.md) for the full keymap/command/autocmd cheatsheet.
 

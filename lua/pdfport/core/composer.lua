@@ -317,8 +317,10 @@ function M.create(opts, callback)
   end
 
   local per_call = opts.opts or {}
-  local layout, layout_err =
-    page_options.parse(vim.tbl_extend("force", (_config and _config.create_opts) or {}, per_call))
+  local layout, layout_err = page_options.parse(
+    vim.tbl_extend("force", (_config and _config.create_opts) or {}, per_call),
+    per_call
+  )
   for _, key in ipairs(page_options.KEYS) do
     if opts[key] ~= nil then layout_err = ("option '%s' belongs in opts.opts"):format(key) end
   end

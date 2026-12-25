@@ -173,10 +173,18 @@ lib.nvim.bindings.usercmd.composer, with <Tab> completion -- .pdf files prioriti
   List every registered backend with its live available() status in a
   floating scratch window.
 
-:PdfPort create [path]                                *:PdfPort-create*
+:PdfPort create [path] [page_size=] [margin=] [dpi=] [fit=]
+                                                      *:PdfPort-create*
   Create a PDF from an image/markdown/text/html/office file. Path falls
   back to <cfile> and then the current buffer name; output defaults to
   the input's stem + ".pdf" next to it. See |pdfport-producers|.
+  The four options (|pdfport-page-options|) count for this one call: >
+    :PdfPort create scan.png page_size=A5\ landscape margin=10mm
+<  A blank inside a value is typed as "\ ". "false" leaves out the value of
+  setup(). An invalid value, an unknown name before the "=", an option given
+  twice or a further argument beside them is reported, nothing is started.
+  An existing file with a "=" in its name stays usable as the input; write
+  "./dpi=300.png" when the name looks like one of the options.
 
 :PdfPort merge {output} {input1} {input2} ...          *:PdfPort-merge*
   Merge two or more existing PDFs into one, e.g.
