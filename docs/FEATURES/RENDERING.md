@@ -74,10 +74,9 @@ resolution entirely — `core/dispatcher.lua` special-cases `opts.mode ==
 "terminal"` the same way.
 
 Multiple pages render sequentially (`render_next(idx)`, 500ms apart) each in
-their own `split | terminal <tool> ...` window. Unlike `render_page()`'s
-caller-owned PNG, the PNG here is a `vim.fn.tempname()` deleted ~2s after
-display (`vim.defer_fn`) — a throwaway, not something calling code should
-rely on existing past that window.
+their own `:new` terminal window. Unlike `render_page()`'s caller-owned PNG,
+the PNG here is a temp file deleted when the image tool exits — a throwaway,
+not something calling code should rely on.
 
 - **Module:** `lua/pdfport/renderers/terminal.lua`
 - **Config:** `opts.terminal_dpi` (default `216`), `opts.terminal_size_ratio` (default `{ width = 0.9, height = 0.8 }`), `opts.terminal_tool`

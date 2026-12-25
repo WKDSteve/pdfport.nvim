@@ -3,7 +3,8 @@
 | Command / API | Does |
 | --- | --- |
 | `:PdfPort [path]` / `open()` | Open a PDF through a backend and a renderer — buffer, float, system or terminal |
-| `:PdfPort text` / `extract()` | Extract the text without rendering anything |
+| `:PdfPort text` | Extract the text into a buffer |
+| `extract()` | Extract the text without rendering anything |
 | `:PdfPort create` / `create()` | Create a PDF from an image, Markdown, text, HTML or Office file |
 | `:PdfPort merge <out> <a> <b> …` / `merge()` | Merge two or more PDFs |
 | `:PdfPort backends` / `producers` | The registered sets, with live availability |

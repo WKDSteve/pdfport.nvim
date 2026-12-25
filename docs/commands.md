@@ -20,7 +20,9 @@ completing with no input yet).
 | `:PdfPort producers`       | List all registered creation producers with live availability |
 | `:PdfPort health`          | Run `:checkhealth pdfport`            |
 
-All subcommands accept an optional path argument; if omitted they use the word under the cursor (`<cfile>`) or the current buffer.
+`text`, `float`, `system`, `terminal` and `create` (and the bare command) accept an
+optional path argument; if omitted they use the file under the cursor (`<cfile>`) or
+the current buffer.
 
 `float` and `terminal` prompt for a page range first (e.g. `1-3,5` — blank
 means the default: all pages for `float`, page 1 for `terminal`; `<Esc>` cancels without

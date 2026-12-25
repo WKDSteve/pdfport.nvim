@@ -31,14 +31,13 @@ Chain-building priority (`build_chain(requested)`):
 1. An explicit `backend_id` passed to `open()`/`extract()` goes first, ahead of everything else.
 2. Otherwise, `cfg.default_backend` (when set and not `"auto"`) goes first.
 3. `cfg.fallback_chain` (default: pdftotext, pdfplumber, marker, docling, ollama, tesseract, claude, gemini) fills the rest, in order.
-4. Any registered backend not already in the chain (e.g. a custom one via `register_backend()`) is appended at the end, so a custom backend is always reachable even if the user never added it to `fallback_chain` explicitly.
+4. When neither a `backend_id` nor a `default_backend` is given (both `"auto"`), any registered backend not already in the chain (e.g. a custom one via `register_backend()`) is appended at the end, so a custom backend is reachable without being listed in `fallback_chain`.
 5. The final list is deduplicated (`lib.lua.tables.dedup_list`) — the same id is only tried once even if it appears via both an explicit request and the default chain.
 
 `M.resolve(requested)` returns `(backend, nil)` on the first available hit
 or `(nil, "...Tried: [...]")` naming every id it walked past.
 `M.available_backends()` runs the same walk with `"auto"` and returns every
-available backend, not just the first — used by `:PdfPort`'s interactive
-mode picker to decide which backend-specific choices to offer.
+available backend, not just the first.
 
 - **Module:** `lua/pdfport/core/resolver.lua`
 
@@ -95,7 +94,7 @@ proceeds and `on_done` still settles `true`.
 ## Rasterization
 
 `core/rasterize.lua` wraps `pdftoppm` page-to-PNG conversion, shared by the
-`terminal` renderer (throwaway PNG, deleted ~2s after display) and the
+`terminal` renderer (throwaway PNG, deleted when the image tool exits) and the
 public `pdfport.render_page(path, page, opts, callback)` API (a real,
 caller-owned PNG the caller is responsible for deleting) — one shell-out
 implementation, two different lifetime contracts on top of it.

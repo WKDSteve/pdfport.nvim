@@ -5,7 +5,7 @@ PDFs by driving external tools, and picks the tool for each job.
 
 | Area | Does |
 | --- | --- |
-| **Extraction** | Seven backends — pdftotext, pdfplumber, marker-pdf, docling, Claude, Ollama, tesseract as an OCR fallback — resolved lazily, with a fallback chain and a cross-session cache invalidated by the file's mtime |
+| **Extraction** | Eight backends — pdftotext, pdfplumber, marker-pdf, docling, Ollama, tesseract as an OCR fallback, Claude, Gemini — resolved lazily, with a fallback chain and a cross-session cache invalidated by the file's mtime |
 | **Rendering** | A scratch buffer (split, vsplit or tab), a floating window, the system application, or a terminal image. `float` and `terminal` prompt for a page range like `1-3,5` |
 | **Creation** | Nine producers — img2pdf, magick, pandoc, weasyprint, chromium, soffice, qpdf, pdftk, ghostscript — turning an image, Markdown, text, HTML or an Office file into a PDF |
 | **Merging** | Two or more PDFs into one, over the same resolve and conflict machinery |
