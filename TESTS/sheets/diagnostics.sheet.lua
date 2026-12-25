@@ -14,7 +14,13 @@ return {
       lua = S
         .. [[.project()
       _G.sheet.stand_ins({ python3 = {}, ollama = {}, curl = { stdout = '{"models":[]}\n200' } })
-      _G.sheet.setup()]],
+      _G.sheet.setup()
+      _G.asked, _G.system = {}, vim.system
+      vim.system = function(cmd, ...)
+        local module = cmd[2] == "-c" and cmd[4]
+        if module then _G.asked[module] = true end
+        return _G.system(cmd, ...)
+      end]],
       note = "a project; python3 (every module imports), ollama and curl are stand-ins",
     },
     -- checkhealth computes before it returns: queued, then waited for
@@ -26,7 +32,9 @@ return {
       note = "the checkhealth page shows pdfport's report",
     },
     {
-      expect = [[#vim.tbl_filter(function(c) return c.argv[1] == "-c" end, _G.sheet.calls("python3")) >= 2]],
+      -- the starts pdfport made, not what the stand-in recorded: pdfport kills a probe after 5 s, and a stand-in
+      -- that a busy machine starts too slowly then never records its call (a longer wait does not bring it back)
+      expect = [[_G.asked.pdfplumber and _G.asked.docling]],
       note = "Python was asked for the modules (pdfplumber, docling)",
     },
     {
