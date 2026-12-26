@@ -46,7 +46,8 @@ function M.parse(input)
   return pages
 end
 
----@param callback fun(pages: integer[]|nil): nil  called with nil if the prompt was cancelled or left blank
+---@param callback fun(pages: integer[]|nil): nil  called with nil if the prompt was left blank; not called
+---if it was cancelled
 ---@return nil
 function M.prompt(callback)
   local title = "pdfport pages (e.g. 1-3,5 — blank = default): "
@@ -66,6 +67,8 @@ function M.prompt(callback)
   end
 
   vim.ui.input({ prompt = title }, function(input)
+    -- nil is <Esc>: nothing is opened, as with the kit prompt. A blank line is "".
+    if input == nil then return end
     callback(M.parse(input))
   end)
 end

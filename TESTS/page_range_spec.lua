@@ -47,4 +47,37 @@ return function(H)
   -- the prompt is interactive, and dropping a typo'd fragment is friendlier
   -- than discarding a long, otherwise-correct range list.
   H.eq_list(parse("1,abc,3"), { 1, 3 }, "unparseable fragments are skipped, valid ones kept")
+
+  -- ------------------------------------------------------ the fallback prompt
+
+  -- Without ui.nvim the prompt is vim.ui.input, which answers <Esc> with nil.
+  local orig_input, orig_loaded, orig_preload =
+    vim.ui.input, package.loaded["ui.kit"], package.preload["ui.kit"]
+  package.loaded["ui.kit"] = nil
+  package.preload["ui.kit"] = function()
+    error("not installed in this test")
+  end
+  local answer, calls, got = nil, 0, nil
+  ---@diagnostic disable-next-line: duplicate-set-field
+  vim.ui.input = function(_, on_confirm)
+    on_confirm(answer)
+  end
+  local function ask(value)
+    answer = value
+    require("pdfport.util.page_range").prompt(function(pages)
+      calls, got = calls + 1, pages
+    end)
+  end
+  local ok, err = pcall(function()
+    ask(nil)
+    H.eq(calls, 0, "<Esc> opens nothing")
+    ask("")
+    H.eq(calls, 1, "a blank line goes on")
+    H.eq(got, nil, "a blank line takes the default pages")
+    ask("2-3")
+    H.eq_list(got, { 2, 3 }, "a range is parsed")
+  end)
+  vim.ui.input, package.loaded["ui.kit"], package.preload["ui.kit"] =
+    orig_input, orig_loaded, orig_preload
+  if not ok then error(err, 0) end
 end
