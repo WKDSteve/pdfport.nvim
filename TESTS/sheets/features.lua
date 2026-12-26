@@ -77,6 +77,7 @@ return {
     title = "<leader>pb opens every PDF of the selected lines of a file tree",
     docs = "docs/FEATURES/INTEGRATIONS.md",
   },
+  -- No feature sheet: needs telescope or fzf-lua; TESTS/integrations_spec.lua checks the previewers.
   {
     id = "pdfport.picker-preview",
     title = "Telescope and fzf-lua preview a PDF as its extracted text",
