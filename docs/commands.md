@@ -25,8 +25,9 @@ optional path argument; if omitted they use the file under the cursor (`<cfile>`
 the current buffer.
 
 `float` and `terminal` prompt for a page range first (e.g. `1-3,5` — blank
-means the default: all pages for `float`, page 1 for `terminal`; `<Esc>` cancels without
-opening anything).
+means the default: all pages for `float`, page 1 for `terminal`). With ui.nvim's prompt,
+`<Esc>` cancels without opening anything; the `vim.ui.input` fallback treats `<Esc>` like
+a blank answer.
 
 **Skipping the prompt:** pass `pages=` and the prompt is not shown at all:
 

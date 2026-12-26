@@ -45,8 +45,8 @@ exactly — `core/resolver.lua` builds the real chain per call:
 So requesting `claude` when `ANTHROPIC_API_KEY` isn't set does **not** error
 out — it silently falls through to the rest of `fallback_chain` (pdftotext,
 pdfplumber, ...) and you get a result from whatever's actually installed,
-with no indication in the result itself that your explicit choice was
-skipped. If that matters, check `:checkhealth pdfport` or
+without any warning; only the result's `backend` field (and the buffer
+header) shows which one ran. If that matters, check `:checkhealth pdfport` or
 `registry.diagnostics()` (`:PdfPort backends`) *before* the call, not after
 a plain-text result surprises you when you asked for `claude`'s Markdown
 output.
@@ -100,8 +100,9 @@ extension — `.png` -> `image`, `.md` -> `markdown`, `.html` -> `html`,
 `opts.from` explicitly since there's no extension to guess from).
 
 `pdfport.merge()` is not a separate pipeline — it's `composer.create()` with
-`from` fixed to `"pdf"`, so `on_conflict`, progress, and the tmpfile cleanup
-path all apply to a merge exactly like any other creation call.
+`from` fixed to `"pdf"`, so `on_conflict` and the output check apply to a
+merge exactly like any other creation call. The write side has no cache and no
+progress indicator.
 
 ## Caching: what it does and doesn't cover
 
@@ -210,7 +211,7 @@ installed.
 - **`system`/`terminal` never populate `result.text`.** If you're chaining `pdfport.open()`'s callback into something that reads the extracted text, those two modes hand the renderer a synthetic `status = "ok"` result with `text = nil` — there's nothing to read. Only `buffer`/`float` (and `pdfport.extract()` directly) return real text.
 - **A cache hit skips the progress indicator entirely** — `start_progress()` is only invoked past the cache check, so a repeated call on an unchanged file returns near-instantly with no visible indicator at all, which is correct but can look like the command silently did nothing on a fast machine.
 - **`on_conflict = "suffix"` caps at `-9999`.** Past that, `composer.create()` returns an error rather than looping forever — relevant if a script calls `pdfport.create()` in a tight loop against the same output stem.
-- **`claude` backend never leaks the API key to `ps`.** It's written to a temporary curl `-K` config file (best-effort `0600`, real on POSIX, a no-op on Windows) rather than passed as a `-H` argv element, deleted once the request completes — don't "simplify" this into a direct `-H "x-api-key: ..."` invocation when touching `backends/claude.lua`.
+- **`claude` backend never leaks the API key to `ps`.** ai.nvim hands it to curl as a `-K -` config on stdin (`secret_headers`), not as a `-H` argv element — don't "simplify" this into a direct `-H "x-api-key: ..."` invocation when touching that path.
 
 ## Cross-references
 

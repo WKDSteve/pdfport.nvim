@@ -30,7 +30,7 @@ through it and report themselves unavailable without it.
 ```lua
 use({
   "WKDSteve/pdfport.nvim",
-  dependencies = { "WKDSteve/lib.nvim" },
+  requires = { "WKDSteve/lib.nvim" },
   cmd = { "PdfPort" },
   config = function()
     require("pdfport").setup({
@@ -43,11 +43,12 @@ use({
 ## vim-plug
 
 ```vim
+Plug 'WKDSteve/lib.nvim'
 Plug 'WKDSteve/pdfport.nvim'
 ```
 
 ```lua
-" after plug#end()
+-- after plug#end()
 require("pdfport").setup({ default_backend = "auto" })
 ```
 
@@ -58,6 +59,6 @@ vim-plug has no built-in lazy-loading by command; wrap the commands yourself or 
 
 ```lua
 local add = MiniDeps.add
-add({ source = "WKDSteve/pdfport.nvim" })
+add({ source = "WKDSteve/pdfport.nvim", depends = { "WKDSteve/lib.nvim" } })
 require("pdfport").setup({ default_backend = "auto" })
 ```

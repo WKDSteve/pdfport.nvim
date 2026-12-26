@@ -155,8 +155,9 @@ lib.nvim.bindings.usercmd.composer, with <Tab> completion -- .pdf files prioriti
 
 :PdfPort float [path] [pages=1-3,5]                    *:PdfPort-float*
   Extract text and display in a centered floating window.
-  Prompts for a page range first (e.g. "1-3,5"; blank = all pages;
-  <Esc> cancels without opening anything). With pages= there is no prompt.
+  Prompts for a page range first (e.g. "1-3,5"; blank = all pages).
+  With ui.nvim's prompt <Esc> cancels; the vim.ui.input fallback treats
+  <Esc> like a blank answer. With pages= there is no prompt.
 
 :PdfPort system [path]                                *:PdfPort-system*
   Open the PDF with the operating system's default application.
@@ -165,8 +166,8 @@ lib.nvim.bindings.usercmd.composer, with <Tab> completion -- .pdf files prioriti
   Rasterize and display the first page (or the pages given) as a terminal
   image.
   Requires pdftoppm and one of: chafa, kitten, imgcat.
-  Prompts for a page range first (blank = page 1; <Esc> cancels). With
-  pages= there is no prompt.
+  Prompts for a page range first (blank = page 1; <Esc> as under
+  :PdfPort float). With pages= there is no prompt.
 
 :PdfPort backends                                    *:PdfPort-backends*
   List every registered backend with its live available() status in a
@@ -236,7 +237,7 @@ require("pdfport").extract({opts})
     __callback  function  Called as callback(result: PdfPort.Result)
 
   PdfPort.Result fields:
-    status          "ok"|"error"
+    status          "ok"|"error"|"partial"
     text            string?
     format          "plain"|"markdown"
     backend         string
@@ -342,8 +343,8 @@ registered backend's live availability.
               -> pdflatex, or pin one via `pdf_engine`.
   weasyprint  Requires `pip install weasyprint`. HTML -> PDF, first choice
               (clean CSS Paged Media support).
-  chromium    Requires a Chromium-family browser on PATH (chromium,
-              chromium-browser, google-chrome, chrome, or msedge). HTML ->
+  chromium    Requires a Chromium-family browser (Chrome, Chromium, Brave,
+              Edge) on PATH or in its default install folder. HTML ->
               PDF fallback via headless --print-to-pdf.
   soffice     Requires LibreOffice (`soffice`). Office
               (docx/odt/xlsx/pptx) -> PDF, one call covers all four. Also

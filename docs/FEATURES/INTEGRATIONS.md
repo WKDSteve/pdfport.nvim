@@ -42,8 +42,9 @@ neo-tree.
 
 ## netrw integration
 
-netrw has no Lua API, so paths are derived manually: `vim.b.netrw_curdir` +
-`vim.fn.expand("<cfile>")` joined with the right path separator. Registered
+netrw has no Lua API, so paths are derived manually: `vim.b.netrw_curdir` plus
+the file name read from the cursor line (so names with spaces work), with
+`vim.fn.expand("<cfile>")` as the fallback, joined with the right path separator. Registered
 via `setup()`, augroup `pdfport_netrw` on `FileType netrw`.
 
 - **Module:** `lua/pdfport/integrations/netrw.lua`

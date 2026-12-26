@@ -19,7 +19,7 @@ member *is* installed, so one missing tool is never fatal on its own.
 | `pdfport: terminal image renderer` | The best available of `chafa`, `kitten`, `imgcat` — `warn` plus an install list if none is found |
 | `pdfport: integrations` | Each optional host plugin: `ok` if loaded, `info` (not `warn`) if not — inactive is not a problem. `netrw` is always `ok` (built-in). `lib.nvim` itself is checked here too (required for `:PdfPort`), and separately [ui.nvim](https://github.com/WKDSteve/ui.nvim)'s `ui.kit` (enhanced mode picker vs. `vim.ui.select` fallback) |
 | `pdfport: declared tools (lib.nvim.deps)` | Cross-check against [install.json](install.json) — the same list `:Lib deps show pdfport.nvim` reads |
-| `pdfport: registered backends` | The **live** registry from the running `setup()` — `warn` if `setup()` was never called, then one `ok`/`warn` line per registered backend's actual availability |
+| `pdfport: registered backends` | The **live** registry from the running `setup()` — an `info` line if `setup()` was never called, otherwise one `ok`/`warn` line per registered backend's actual availability |
 | `pdfport: registered producers` | Same, for producers |
 
 On Windows a tool that is a batch file (`.bat`, `.cmd`; pyenv-win installs every pip tool so) is named as one: cmd.exe
@@ -31,4 +31,4 @@ The two "registered" sections (backends/producers) are the ones that
 actually reflect *this session*: the earlier "extraction backends" /
 "creation producers" sections probe the filesystem/PATH directly and are
 true regardless of whether `setup()` ran, while these two read the live
-registry and go straight to `warn` if it's empty.
+registry and only say so (`info`) if it's empty.

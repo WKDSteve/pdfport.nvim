@@ -83,7 +83,7 @@ without anything being written into the environment.
 
 - **Module:** `lua/pdfport/backends/ollama.lua` (`M.available`, `M.extract`)
 - **Config:** `opts.ollama_host` (default `"http://localhost:11434"`), `opts.ollama_model` (default `"llava"`)
-- **Requires:** ai.nvim, `ollama` daemon running, `pdftoppm`, `curl`
+- **Requires:** ai.nvim, `ollama` daemon running, `pdftoppm`, `curl`; a non-vision model also needs `pdftotext`
 
 ## Claude API extraction backend
 
@@ -166,8 +166,7 @@ for it):
 | --- | --- | --- |
 | Timeout message | `claude: HTTP request timed out after 60000 ms` | `claude: request timed out after 60000 ms`, and `err.kind == "timeout"` — ai.nvim passes curl its own `--max-time`, so a timeout is a distinct exit code rather than a killed process |
 | Subprocess environment | `curl` was spawned with a completed environment (`lib.nvim.cross.run.env`), widening `PATH` and carrying login-shell variables | `curl` inherits Neovim's own environment. Both backends already required `curl` on Neovim's `PATH` to be `available()` at all, so `PATH` is unaffected; a proxy variable (`HTTPS_PROXY`, `SSL_CERT_FILE`) set **only** in a login shell rc would no longer reach curl. Set it in Neovim's environment (`vim.env.HTTPS_PROXY = ...`) if that applies to you. |
-| Multi-block responses | text blocks joined with `"
-"` | joined with `""`. Anthropic returns adjacent fragments of one answer, so the newline was inserting a break the model did not write. |
+| Multi-block responses | text blocks joined with `"\n"` | joined with `""`. Anthropic returns adjacent fragments of one answer, so the newline was inserting a break the model did not write. |
 
 Cancellation is unchanged: `extract()` has never returned a process handle,
 and `ai.ask()` does not expose one either.
@@ -187,10 +186,10 @@ which rasterizes exactly the pages you asked for, when the range matters.
 
 **The extraction cache keys on the prompt and the model, not just the file.**
 It has to: `prompt` and `model` change what these three answer for the very
-same pages. A key without them would hand the answer to "list every table"
+same pages. (A `prompt` or `model` that is set enters the key of every backend.) A key without them would hand the answer to "list every table"
 back when the next call asks "summarise in one sentence" — silently, and
-looking freshly computed. Backends that take neither (`pdftotext`,
-`pdfplumber`, `marker`, `docling`, `tesseract`) keep exactly the key they
+looking freshly computed. Without a `prompt` or `model`, `pdftotext`,
+`pdfplumber`, `marker`, `docling` and `tesseract` keep exactly the key they
 always had, so upgrading orphans nothing. Set `extract_opts.cache = false` to
 opt out entirely.
 
