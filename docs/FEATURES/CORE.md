@@ -129,6 +129,6 @@ tool availability (creation group, then merge group), renderer availability
 `lib.nvim` dependency), declared-tools reporting via `lib.nvim.deps.health`
 (if present), and finally the *live* registry state — per-id availability
 for every backend and producer actually registered by a prior `setup()`
-call, which is empty/warns until `setup()` has run at least once.
+call, which is empty (an `info` line says so) until `setup()` has run at least once.
 
 - **Module:** `lua/pdfport/health.lua`

@@ -46,11 +46,9 @@ cheapest one to install and the one most specs assume.
   restarts and is invalidated when the PDF changes. A cache hit deliberately
   skips the progress indicator, which is correct but can look like nothing
   happened — do not "fix" that by starting the indicator earlier.
-- **Secrets never reach `ps`.** The `claude` backend writes its API key into a
-  temporary curl `-K` config file (best-effort `0600`, real on POSIX, a no-op
-  on Windows) and deletes it once the request completes. Do not simplify that
-  into a `-H "x-api-key: …"` argv element when touching
-  `backends/claude.lua`.
+- **Secrets never reach `ps`.** The API key of the `claude` and `gemini`
+  backends travels through ai.nvim, which gives it to curl as a `-K -` config
+  on stdin. Never turn that into a `-H "x-api-key: …"` argv element.
 - Commands are registered through `lib.nvim.bindings.usercmd.composer`.
 - Descriptive commit messages.
 
@@ -80,8 +78,8 @@ Both follow the same shape, which is why they live in parallel directories.
 3. Register it rather than adding a branch anywhere. Nothing outside the
    registry should know the new name.
 4. Require anything heavy lazily, inside the call, not at module load.
-5. Report progress through the shared machinery, and honour `on_conflict` for
-   anything that writes a file.
+5. Progress for backends comes from the dispatcher; do not add your own. The
+   composer handles `on_conflict` and hands a producer the final output path.
 6. Declare the CLI tool in [`install.json`](install.json) with a real `why` —
    that string is what a user reads in the deps popup — and add it to
    `health.lua`.

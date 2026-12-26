@@ -58,9 +58,9 @@ browser installed.
 ## chromium creation producer
 
 Fallback HTML producer when weasyprint isn't available: headless
-print-to-pdf via any Chromium-family browser
-(`platform.first_available({ "chromium", "chromium-browser",
-"google-chrome", "chrome", "msedge" })`).
+print-to-pdf via any Chromium-family browser (Chrome, Chromium, Brave, Edge),
+resolved through `lib.nvim.deps` with the names and default install paths that
+[`install.json`](../install.json) declares for `chrome`.
 
 A browser that may not write the output still exits 0. For every producer a
 success therefore needs the file: when it is missing, empty, or unchanged
@@ -68,7 +68,7 @@ since before the run, `create()` and `merge()` answer with an error.
 
 - **Module:** `lua/pdfport/producers/chromium.lua`
 - **Accepts:** `html`
-- **Requires:** a Chromium-family browser on PATH
+- **Requires:** a Chromium-family browser on PATH or in its default install folder
 
 ## soffice creation producer
 
@@ -78,7 +78,7 @@ scratch directory.
 
 - **Module:** `lua/pdfport/producers/soffice.lua`
 - **Accepts:** `office`
-- **Requires:** LibreOffice (`soffice` on PATH)
+- **Requires:** LibreOffice (`soffice` on PATH, or in its default install folder)
 
 **Also used from outside this plugin.**
 [hover.nvim](https://github.com/WKDSteve/hover.nvim) calls

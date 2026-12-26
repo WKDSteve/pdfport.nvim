@@ -22,8 +22,8 @@ format: fmt -->`), sets `filetype` to `markdown` or `text` based on
 `swapfile=false`/non-modifiable after writing.
 
 `opts.split` controls placement: `nil`/`"current"` replaces the current
-window (default), `"vsplit"` opens to the right, `"split"` opens below,
-`"tab"` opens a new tab. Before placing the buffer it steers away from
+window, `"vsplit"` (the configured default) opens to the right, `"split"` opens
+below, `"tab"` opens a new tab. Before placing the buffer it steers away from
 sidebar/float windows (`ensure_editor_win()` checks filetype
 neo-tree/NvimTree/netrw and `win_get_config().relative`) so opening a PDF
 from a tree sidebar doesn't clobber the tree itself. `opts.focus = false`
