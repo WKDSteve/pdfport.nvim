@@ -423,7 +423,7 @@ function M.register(pdfport)
             desc = "Merged PDF to write, followed by the PDFs to merge (two or more)",
           },
         },
-        desc = "Merge two or more PDFs  :PdfPort[!] merge <output.pdf> <a.pdf> <b.pdf> [...] (! overwrites)",
+        desc = "Merge PDFs  :PdfPort[!] merge <out.pdf> <a.pdf> <b.pdf> [...]",
         bang = true,
         run = function(ctx)
           local output = ctx.args.output
