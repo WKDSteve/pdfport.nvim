@@ -13,6 +13,9 @@ local spawn_env = require("pdfport.util.spawn_env")
 
 local M = {}
 
+---How long pdfinfo may run before it is killed (ms).
+local TIMEOUT_MS = 30000
+
 ---Page count of `path`, or nil when `pdfinfo` is unavailable or fails.
 ---@param path string
 ---@param callback fun(count: integer|nil)  Always called, on the main loop
@@ -21,7 +24,7 @@ function M.count(path, callback)
   local argv = require("pdfport.platform").argv({ "pdfinfo", path })
   local started = argv
     and pcall(function()
-      vim.system(argv, spawn_env.opts({ text = true }), function(res)
+      vim.system(argv, spawn_env.opts({ text = true, timeout = TIMEOUT_MS }), function(res)
         local pages = res.code == 0 and tonumber((res.stdout or ""):match("Pages:%s*(%d+)")) or nil
         vim.schedule(function()
           callback(pages)
