@@ -30,9 +30,17 @@ local keymaps = require("pdfport.bindings.keymaps")
 ---@param dir string  ends in a separator
 ---@return string|nil
 local function line_file(dir)
-  local name = vim.api.nvim_get_current_line():gsub("^[|%s]*", "")
-  name = name:gsub("\t.*$", ""):gsub("%s%s+.*$", ""):gsub("%s+$", "")
-  if name:lower():match("%.pdf$") and vim.fn.filereadable(dir .. name) == 1 then return name end
+  local line = vim.api.nvim_get_current_line():gsub("^[|%s]*", ""):gsub("\t.*$", "")
+  ---@param name string
+  ---@return boolean
+  local function is_listed_pdf(name)
+    return name:lower():match("%.pdf$") ~= nil and vim.fn.filereadable(dir .. name) == 1
+  end
+  -- the line as a whole first: a name may hold two blanks in a row itself
+  local whole = line:gsub("%s+$", "")
+  if is_listed_pdf(whole) then return whole end
+  local name = line:gsub("%s%s+.*$", ""):gsub("%s+$", "")
+  if is_listed_pdf(name) then return name end
 end
 
 ---@internal
