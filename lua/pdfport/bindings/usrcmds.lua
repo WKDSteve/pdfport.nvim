@@ -400,7 +400,20 @@ function M.register(pdfport)
             notify.error("PdfPort merge: need at least 2 input PDFs, got " .. #inputs)
             return
           end
-          pdfport.merge({ inputs = vim.tbl_map(expand_path, inputs), output = expand_path(output) })
+          inputs = vim.tbl_map(expand_path, inputs)
+          output = expand_path(output)
+          -- A name with a blank typed as it is arrives in pieces: `my out.pdf` would write a file "my".
+          for _, path in ipairs(vim.list_extend({ output }, inputs)) do
+            if not path:lower():match("%.pdf$") then
+              notify.error(
+                ("PdfPort merge: nothing merged, '%s' is no .pdf (write the blanks of a name as `\\ `)"):format(
+                  path
+                )
+              )
+              return
+            end
+          end
+          pdfport.merge({ inputs = inputs, output = output })
         end,
       },
     },
