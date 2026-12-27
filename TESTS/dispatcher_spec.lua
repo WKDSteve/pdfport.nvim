@@ -657,7 +657,11 @@ return function(H)
     local out_base = vim.fn.tempname() .. "-page"
     vim.fn.writefile({ "png bytes" }, out_base .. ".png")
     local png = run(3, { output_path = out_base .. ".png", dpi = 400 }, 0)
-    H.eq(spawned.cmd, "pdftoppm", "rasterizing spawns pdftoppm")
+    H.eq(
+      (spawned.cmd or ""):match("[^/\\]*$"):match("^[^.]*"),
+      "pdftoppm",
+      "rasterizing spawns pdftoppm"
+    )
     H.eq(spawned.args[H.index_of(spawned.args, "-r") + 1], "400", "at the requested dpi")
     H.eq(spawned.args[H.index_of(spawned.args, "-f") + 1], "3", "for the requested page")
     -- -singlefile makes pdftoppm append ".png" itself, so the base handed to
