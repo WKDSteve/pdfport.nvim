@@ -101,6 +101,7 @@
 ---@field prompt? string
 ---@field model? string
 ---@field timeout_ms? integer
+---@field _asked? PdfPort.Asked  # set by the dispatcher for the renderer: where the open was asked for
 
 ---@class PdfPort.RenderPageCrop
 ---@field x integer   # Left edge of the window, in pixels of the page *as rendered at this call's dpi*

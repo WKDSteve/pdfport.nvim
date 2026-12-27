@@ -403,6 +403,11 @@ function M.open(opts, on_error, on_done)
   local mode = opts.mode or cfg_render.mode or "buffer"
   opts.mode = mode
 
+  -- Where the text was asked for: the extraction answers later, and by then the user may have gone on.
+  -- A float (a picker, a floating tree) closes itself, so it says nothing about that.
+  local asked = require("pdfport.renderers._window").asked_here()
+  if vim.api.nvim_win_get_config(asked.win).relative ~= "" then asked = nil end
+
   M.dispatch(opts, function(result)
     if result.status == "error" then
       local err = result.error or "unknown extraction error"
@@ -430,6 +435,7 @@ function M.open(opts, on_error, on_done)
     end
 
     local render_opts = vim.tbl_deep_extend("force", cfg_render, opts)
+    render_opts._asked = asked
     local ok, err = pcall(renderer, result, render_opts)
     if not ok then
       local msg = ("renderer '%s' failed: %s"):format(mode, tostring(err))

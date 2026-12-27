@@ -137,9 +137,16 @@ function M.render(result, opts)
   vim.bo[bufnr].filetype = ft
   vim.bo[bufnr].swapfile = false
 
+  local window = require("pdfport.renderers._window")
+  local asked = opts._asked
+  if asked and not window.still_here(asked) then
+    -- shown already: the new text is in it, and there is nothing to open
+    if vim.fn.bufwinid(bufnr) == -1 then window.open_beside(bufnr, asked) end
+    return
+  end
+
   local orig_win = ensure_editor_win()
 
-  local window = require("pdfport.renderers._window")
   window.open(
     (split == "tab" or split == "split" or split == "vsplit") and split or "current",
     bufnr
