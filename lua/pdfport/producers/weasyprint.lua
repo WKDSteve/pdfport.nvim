@@ -65,6 +65,11 @@ end
 function M.create(req)
   local argv = { "weasyprint" }
   vim.list_extend(argv, req.page_args or {})
+  -- A buffer is compiled from a temp copy; its relative links are meant next to its own file.
+  if req.resource_dir then
+    argv[#argv + 1] = "--base-url"
+    argv[#argv + 1] = (req.resource_dir:gsub("[/\\]+$", "")) .. "/"
+  end
   vim.list_extend(argv, { req.inputs[1], req.output })
 
   local timeout_ms = req.timeout_ms or 60000
