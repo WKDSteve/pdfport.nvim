@@ -72,11 +72,12 @@ preview pane.
 
 ## fzf-lua integration
 
-Same idea for fzf-lua: `preview_fn(opts)` returns a `fun(filepath, bufnr,
-opts)` suitable for a picker's `preview` field
+Same idea for fzf-lua: `preview_fn(opts)` suits a picker's `preview` field
 (`require("fzf-lua").files({ preview = pdfport_fzf.preview_fn({ max_pages = 3 }) })`).
-Keeps a small internal `_cache` table keyed by filepath so re-previewing the
-same result while scrolling a picker doesn't re-extract every keystroke.
+fzf-lua calls it with the list of the entries under the cursor and shows the text it returns. It does not wait: a
+document that is not read yet is extracted in the background, and its text shows the next time the cursor comes to the
+entry. Called as `(filepath, bufnr)` it writes into that buffer instead. A small internal `_cache` keeps the text per
+file, so scrolling does not extract again.
 
 - **Module:** `lua/pdfport/integrations/fzf.lua`
 
