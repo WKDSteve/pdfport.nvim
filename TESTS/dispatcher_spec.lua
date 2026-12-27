@@ -622,7 +622,12 @@ return function(H)
           return false
         end,
         close = function() end,
-        read_start = function() end,
+        -- a program that ends closes its output: the reader is told so
+        read_start = function(_, read)
+          vim.schedule(function()
+            read(nil, nil)
+          end)
+        end,
       }
     end
 
