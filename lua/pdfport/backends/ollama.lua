@@ -307,8 +307,18 @@ function M.extract(path, opts)
         query_ollama(ai_mod, attachment, prompt, model, host, timeout_ms, collect)
       end)
     else
-      local pdftotext_argv, refusal =
-        platform.argv({ "pdftotext", "-f", tostring(page), "-l", tostring(page), path, "-" })
+      -- UTF-8 is asked for: xpdf's pdftotext (Git for Windows ships it) writes Latin-1 by default.
+      local pdftotext_argv, refusal = platform.argv({
+        "pdftotext",
+        "-f",
+        tostring(page),
+        "-l",
+        tostring(page),
+        "-enc",
+        "UTF-8",
+        path,
+        "-",
+      })
       if not pdftotext_argv then
         fail("ollama: " .. tostring(refusal))
         return
