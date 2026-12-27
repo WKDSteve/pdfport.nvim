@@ -248,6 +248,8 @@ require("pdfport").extract({opts})
     max_pages   integer?  Page limit
     backend_id  string?   Specific backend
     __callback  function  Called as callback(result: PdfPort.Result)
+  Also read, each in place of its extract_opts default (see
+  |pdfport-config|): pages, prompt, model, timeout_ms, cache.
 
   PdfPort.Result fields:
     status          "ok"|"error"|"partial"
@@ -429,8 +431,9 @@ All integrations share the same default keymaps:
   <leader>pb  — Batch-open every PDF in the visual selection  [visual mode]
 
 Pass `false` for any action (open/open_text/open_system/open_terminal/open_batch) to
-disable that keymap. See docs/BINDINGS.md in the repo for the full cheatsheet, and
-section |pdfport-whichkey| below for which-key integration.
+disable that keymap, `preset = false` to bind none. See docs/BINDINGS.md in the
+repo for the full cheatsheet, and section |pdfport-whichkey| below for
+which-key integration.
 
 neo-tree: >lua
   local neo = require("pdfport.integrations.neotree")
