@@ -178,6 +178,41 @@ local function show_diagnostics(title)
   end
 end
 
+---@internal
+---`:PdfPort merge`. The producers write over their output without a word, so a file that is there is replaced
+---only after a question, or with `!`. With nobody to answer nothing is written.
+---@param pdfport table
+---@param inputs string[]
+---@param output string
+---@param force boolean|nil
+---@return nil
+local function merge_asking(pdfport, inputs, output, force)
+  local stat = (vim.uv or vim.loop).fs_stat(output)
+  if force or not stat or stat.type == "directory" then
+    pdfport.merge({ inputs = inputs, output = output })
+    return
+  end
+  -- The answer comes later, maybe after a `:cd`: the names have to stand for the same files then.
+  local function pinned(path)
+    return vim.fn.fnamemodify(path, ":p")
+  end
+  local target, sources = pinned(output), vim.tbl_map(pinned, inputs)
+  if #vim.api.nvim_list_uis() == 0 then
+    notify.warn(
+      ("PdfPort merge: nothing merged, %s exists (:PdfPort! merge overwrites)"):format(target)
+    )
+    return
+  end
+  require("lib.nvim.ui.dialog").yesno(
+    "Overwrite the existing file?\n" .. target,
+    "overwrite",
+    function(yes)
+      if yes then pdfport.merge({ inputs = sources, output = target }) end
+    end,
+    { kind = "danger" }
+  )
+end
+
 ---@param pdfport table  the pdfport public API module (for M.open())
 ---@return nil
 function M.register(pdfport)
@@ -388,7 +423,8 @@ function M.register(pdfport)
             desc = "Merged PDF to write, followed by the PDFs to merge (two or more)",
           },
         },
-        desc = "Merge two or more PDFs  :PdfPort merge <output.pdf> <a.pdf> <b.pdf> [...]",
+        desc = "Merge two or more PDFs  :PdfPort[!] merge <output.pdf> <a.pdf> <b.pdf> [...] (! overwrites)",
+        bang = true,
         run = function(ctx)
           local output = ctx.args.output
           local inputs = ctx.rest or {}
@@ -413,7 +449,7 @@ function M.register(pdfport)
               return
             end
           end
-          pdfport.merge({ inputs = inputs, output = output })
+          merge_asking(pdfport, inputs, output, ctx.bang)
         end,
       },
     },
