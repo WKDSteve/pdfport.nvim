@@ -28,6 +28,9 @@ return function(H)
       end
       vim.fn.writefile({ "%PDF-1.4 fake" }, out)
     end
+    -- Every case writes the same bytes to the same name. On a fast machine size, inode and time of the new file can be
+    -- those of the one before, and the composer then takes it for the old result.
+    os.remove(out)
     H.with_modules({
       ["lib.nvim.cross.uv.spawn_capture"] = rec.fn,
       ["lib.nvim.deps"] = {
@@ -121,7 +124,9 @@ return function(H)
   end
 
   -- Without options every line is the one from before.
-  for id in pairs(LINES) do
+  local ids = vim.tbl_keys(LINES)
+  table.sort(ids)
+  for _, id in ipairs(ids) do
     case(id, nil, {})
     case(id, { page_size = false, margin = false, dpi = false, fit = false }, {})
   end
