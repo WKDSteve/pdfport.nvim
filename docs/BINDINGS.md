@@ -32,9 +32,9 @@ These are buffer-local and only active inside the corresponding file-tree buffer
 cursor-based path resolver per line, opening every `.pdf` it finds (mode `buffer`,
 unfocused, one after another). It reports `opened N of M PDF(s), K failed` once every
 open has settled, and each failure is also notified individually as it happens — see
-[lua/pdfport/util/batch.lua](../lua/pdfport/util/batch.lua). For neo-tree, it is registered
-as a nested `["v"] = { [lhs] = "pdfport_batch" }` entry inside `M.keymaps()`'s returned
-table rather than a top-level one, matching neo-tree's per-mode `window.mappings` shape.
+[lua/pdfport/util/batch.lua](../lua/pdfport/util/batch.lua). For neo-tree, `M.keymaps()`
+returns it as an ordinary `[lhs] = "pdfport_batch"` entry; in Visual mode neo-tree runs the
+`pdfport_batch_visual` command of `M.commands()` with the selected nodes.
 
 Overriding or disabling an action:
 

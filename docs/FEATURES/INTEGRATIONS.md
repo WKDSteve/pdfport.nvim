@@ -25,9 +25,9 @@ Declarative — no `setup()` call. Exposes `commands()` and `keymaps()` for
 the host config to merge into neo-tree's own `opts.commands` /
 `opts.filesystem.window.mappings`. `keymaps()` accepts an opts table where
 any action can be set to `false` to disable that default binding. The
-visual-mode `open_batch` action is nested under a `["v"]` key in the
-returned mappings table (neo-tree's own per-mode shape), rather than a
-top-level entry like the other three integrations.
+returned table maps each key to a command name; Visual-mode `open_batch` is
+the `pdfport_batch_visual` command, which neo-tree runs with the selected
+nodes.
 
 - **Module:** `lua/pdfport/integrations/neotree.lua`
 

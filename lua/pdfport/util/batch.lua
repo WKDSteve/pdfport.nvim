@@ -38,18 +38,32 @@ function M.open_selected(resolve_path)
     start_line, end_line = end_line, start_line
   end
 
-  local paths = {}
-  local seen = {}
+  local found = {}
   for line = start_line, end_line do
     pcall(vim.api.nvim_win_set_cursor, win, { line, 0 })
     local ok_path, path = pcall(resolve_path)
-    if ok_path and path and not seen[path] and path:lower():match("%.pdf$") then
+    if ok_path and path then found[#found + 1] = path end
+  end
+
+  if ok_cur then pcall(vim.api.nvim_win_set_cursor, win, cur) end
+
+  M.open_paths(found)
+end
+
+---Open every PDF among `candidates`, each once, and say how many were opened.
+---@param candidates string[]  paths of any kind; only the PDFs are taken
+---@return nil
+function M.open_paths(candidates)
+  local notify = require("pdfport.util.notify").create("[pdfport.batch]")
+
+  local paths = {}
+  local seen = {}
+  for _, path in ipairs(candidates) do
+    if not seen[path] and path:lower():match("%.pdf$") then
       seen[path] = true
       paths[#paths + 1] = path
     end
   end
-
-  if ok_cur then pcall(vim.api.nvim_win_set_cursor, win, cur) end
 
   if #paths == 0 then
     notify.warn("no PDF files in selection")

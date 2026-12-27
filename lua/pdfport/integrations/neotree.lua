@@ -76,6 +76,15 @@ function M.commands()
         return node_path(state)
       end)
     end,
+
+    -- neo-tree runs `<name>_visual` for a mapping pressed in Visual mode.
+    pdfport_batch_visual = function(_, selected_nodes)
+      local paths = {}
+      for _, node in ipairs(selected_nodes or {}) do
+        paths[#paths + 1] = node:get_id()
+      end
+      require("pdfport.util.batch").open_paths(paths)
+    end,
   }
 end
 
@@ -89,7 +98,7 @@ local COMMAND_NAMES = {
 }
 
 ---@param opts? PdfPort.KeymapOpts
----@return table<string, string|table<string,string>>  normal-mode entries at the top level, plus an optional `["v"]` sub-table for visual-mode entries (neo-tree's documented per-mode window.mappings shape)
+---@return table<string, string>  lhs -> command name, the shape of neo-tree's `window.mappings`
 function M.keymaps(opts)
   -- "bind nothing at all", as on the other trees: no mappings, no which-key group.
   if type(opts) == "table" and opts.preset == false then return {} end
@@ -99,9 +108,8 @@ function M.keymaps(opts)
 
   local map = {}
   for action, lhs in pairs(resolved) do
-    if lhs and not keymaps.VISUAL_ACTIONS[action] then map[lhs] = COMMAND_NAMES[action] end
+    if lhs then map[lhs] = COMMAND_NAMES[action] end
   end
-  if resolved.open_batch then map["v"] = { [resolved.open_batch] = COMMAND_NAMES.open_batch } end
   return map
 end
 
