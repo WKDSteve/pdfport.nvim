@@ -102,7 +102,8 @@ function M.create(req)
     "-dNOPAUSE",
     "-q",
     "-sDEVICE=pdfwrite",
-    "-sOutputFile=" .. req.output,
+    -- Ghostscript reads "%" here as a page number template; "%%" is a literal one.
+    "-sOutputFile=" .. (req.output:gsub("%%", "%%%%")),
   }
   vim.list_extend(argv, req.page_args or {})
   for _, input in ipairs(req.inputs) do
