@@ -20,6 +20,19 @@ function M.render(result, opts)
   local lines = vim.split(((result.text or ""):gsub("\r\n", "\n")), "\n", { plain = true })
   local ft = (result.format == "markdown") and "markdown" or "text"
 
+  local window = require("pdfport.renderers._window")
+  local asked = opts._asked
+  if asked and not window.still_here(asked) then
+    -- a float would take the focus, or lie over what the user does now: a split beside instead
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.bo[buf].bufhidden = "wipe"
+    vim.bo[buf].modifiable = false
+    vim.bo[buf].filetype = ft
+    window.open_beside(buf, asked)
+    return
+  end
+
   local scratch_opts = vim.tbl_extend("force", {
     lines = lines,
     filetype = ft,
