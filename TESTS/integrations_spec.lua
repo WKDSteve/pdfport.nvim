@@ -457,9 +457,8 @@ return function(H)
       H.eq(#warnings, 1, "adding no further noise")
     end)
 
-    -- The mappings table neo-tree installs: normal-mode entries at the top
-    -- level, visual-mode ones under a "v" sub-table, which is neo-tree's own
-    -- documented per-mode window.mappings shape.
+    -- The mappings table neo-tree installs: lhs -> command name. It has no per-mode
+    -- sub-tables; Visual mode is the `<name>_visual` command (neotree_mappings_spec.lua).
     do
       local groups = {}
       local map
@@ -476,18 +475,12 @@ return function(H)
       local keymaps = require("pdfport.bindings.keymaps")
       H.eq(map[keymaps.DEFAULTS.open], "pdfport_open", "the picker key maps to the open command")
       H.eq(map[keymaps.DEFAULTS.open_text], "pdfport_text", "and the extract key to its command")
-      H.eq(type(map.v), "table", "visual-mode entries live under a `v` sub-table")
-      H.eq(
-        map.v[keymaps.DEFAULTS.open_batch],
-        "pdfport_batch",
-        "which is where the batch key ends up"
-      )
-      H.eq(map[keymaps.DEFAULTS.open_batch], nil, "and not at the top level as a normal-mode key")
+      H.eq(map[keymaps.DEFAULTS.open_batch], "pdfport_batch", "the batch key is a plain entry")
       H.eq(#groups, 1, "which-key is given the group label at the same time")
 
       local partial = neotree.keymaps({ open_system = false, open_batch = false })
       H.eq(partial[keymaps.DEFAULTS.open_system], nil, "a disabled action gets no entry")
-      H.eq(partial.v, nil, "and disabling the batch action drops the visual sub-table entirely")
+      H.eq(partial[keymaps.DEFAULTS.open_batch], nil, "the batch action included")
 
       local renamed = neotree.keymaps({ open = "gp" })
       H.eq(renamed.gp, "pdfport_open", "an override moves the command to the requested key")
