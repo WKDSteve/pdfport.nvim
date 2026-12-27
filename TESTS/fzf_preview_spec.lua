@@ -58,7 +58,10 @@ return function(H)
   )
 
   with_preview({}, {}, function(preview, asked)
-    H.eq(preview({ "notes.txt" }, 20, 80), "", "fzf form: nothing for another file")
+    H.ok(
+      preview({ "notes.txt" }, 20, 80):find("PDF files only", 1, true),
+      "fzf form: says why another file shows nothing"
+    )
     H.eq(#asked, 0)
   end)
 

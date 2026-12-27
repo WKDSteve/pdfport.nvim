@@ -85,7 +85,9 @@ function M.preview_fn(opts)
   ---@return string
   local function for_fzf(items)
     local filepath = items[1] and entry_file(items[1])
-    if not filepath or not filepath:lower():match("%.pdf$") then return "" end
+    if not filepath or not filepath:lower():match("%.pdf$") then
+      return "pdfport: no preview for this file (PDF files only)"
+    end
 
     local key = cache_key(filepath, opts.backend_id, max_pages)
     if not _cache[key] and not failed[key] and not running[key] then
