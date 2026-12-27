@@ -196,6 +196,8 @@ lib.nvim.bindings.usercmd.composer, with <Tab> completion -- .pdf files prioriti
   ":PdfPort merge out.pdf a.pdf b.pdf c.pdf". See |pdfport.merge()|.
   Every name must end in ".pdf" and a blank in a name is written as "\ ";
   otherwise nothing is merged.
+  An {output} that is there is replaced only after a question;
+  ":PdfPort! merge" does not ask.
 
 :PdfPort producers                                  *:PdfPort-producers*
   List every registered creation producer with its live available()
