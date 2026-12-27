@@ -30,6 +30,10 @@ from a tree sidebar doesn't clobber the tree itself. `opts.focus = false`
 returns focus to the original window after opening (or `wincmd p` if that
 window no longer exists).
 
+The text arrives after the extraction. If by then you went to another window, show
+another buffer in the one you asked in, or are typing, the result (buffer and float
+mode alike) opens in a split beside that window and takes no focus.
+
 - **Module:** `lua/pdfport/renderers/buffer.lua`
 - **Default split:** `render_opts.split = "vsplit"`
 
