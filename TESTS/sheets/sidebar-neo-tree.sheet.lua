@@ -20,7 +20,12 @@ return {
       lua = [[local T = dofile(vim.fn.getcwd() .. "/TESTS/support/trees.lua")
       T.use({ "nui.nvim", "plenary.nvim", "nvim-web-devicons", "neo-tree.nvim" })
       T.project()
-      require("neo-tree").setup({ filesystem = { hijack_netrw_behavior = "disabled" }, enable_git_status = false })
+      -- its modified markers listen to BufModifiedSet, which Neovim 0.13 removed; no buffer is changed here
+      require("neo-tree").setup({
+        filesystem = { hijack_netrw_behavior = "disabled" },
+        enable_git_status = false,
+        enable_modified_markers = false,
+      })
       require("neo-tree.command").execute({ action = "focus", source = "filesystem", position = "left", dir = _G.sheet_root })]],
       note = "a project with a.txt in the editor window, neo-tree open and focused on the left",
     },
