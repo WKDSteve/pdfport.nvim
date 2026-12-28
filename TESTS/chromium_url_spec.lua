@@ -4,7 +4,8 @@ return function(H)
   local input = H.tempfile("-a #1.html", { "<p>x</p>" })
   local rec = H.spawn_recorder()
   -- Neovim 0.13 has `vim.uri` and reports a call of `vim.uri_from_fname` as deprecated.
-  local from_fname, uri = vim.uri_from_fname, rawget(vim, "uri")
+  -- It loads the module on the first access, so `rawget` would miss it.
+  local from_fname, uri = vim.uri_from_fname, vim.uri
   local old_calls = 0
   vim.uri = uri or { from_fname = from_fname }
   vim.uri_from_fname = function(...)
