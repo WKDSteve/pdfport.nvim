@@ -158,6 +158,7 @@ local function display_png(png_path, tool, size_ratio, asked)
   end)
 end
 
+---Show a page of the PDF as a picture in the terminal; no text is extracted.
 ---@param _result PdfPort.Result
 ---@param opts PdfPort.OpenOpts
 ---@return nil

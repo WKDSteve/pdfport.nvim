@@ -75,6 +75,7 @@ function M.args(path, page, dpi, base, crop)
   return args
 end
 
+---Write one page of a PDF as a PNG (pdftoppm). The caller owns the file.
 ---@param path string
 ---@param page integer
 ---@param opts? PdfPort.RenderPageOpts

@@ -10,6 +10,7 @@ local M = {}
 local open_default = require("lib.nvim.cross.open_default")
 local notify = require("pdfport.util.notify").create("[pdfport.system]")
 
+---Open the PDF in the system's viewer; no text is extracted.
 ---@param _result PdfPort.Result
 ---@param opts PdfPort.OpenOpts
 ---@return nil

@@ -84,6 +84,7 @@ local function evict_oldest(store)
   end
 end
 
+---The kept result of an extraction, or nil. One of an older state of the file does not count.
 ---@param path string
 ---@param backend_id string|nil
 ---@param variant string  page-range discriminator, e.g. "all" or "1,2,3"
@@ -131,6 +132,7 @@ function M.get(path, backend_id, variant)
   }
 end
 
+---Keep the result of an extraction.
 ---@param path string
 ---@param backend_id string|nil
 ---@param variant string
@@ -181,6 +183,7 @@ function M.set(path, backend_id, variant, result)
   disk.save(NAMESPACE, store)
 end
 
+---Drop every kept result.
 ---@return boolean ok
 function M.clear()
   return disk.clear(NAMESPACE)

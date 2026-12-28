@@ -25,6 +25,7 @@ local _config = nil
 ---@type table<string, boolean>
 local _told = {}
 
+---Take over the settings of `setup()`. What was warned about before may be said again.
 ---@param config PdfPort.Config
 ---@return nil
 function M._set_config(config)
@@ -169,6 +170,7 @@ function M.chain(kind, requested)
   return build_chain(kind, requested)
 end
 
+---The first producer of the chain that takes this kind, is available and may be given these paths.
 ---@param kind PdfPort.InputKind
 ---@param requested? PdfPort.ProducerId
 ---@param paths? string[]  The output, then the inputs: a producer whose program must not get these is passed over
@@ -195,6 +197,7 @@ function M.resolve(kind, requested, paths)
     ) .. table.concat(refused)
 end
 
+---Whether some available producer can make a PDF from this kind of input.
 ---@param kind PdfPort.InputKind
 ---@return boolean
 function M.can_create(kind)

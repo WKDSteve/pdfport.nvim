@@ -37,6 +37,7 @@ local M = {
 ---@type PdfPort.Config|nil
 local _config = nil
 
+---Take over the settings of `setup()`.
 ---@param cfg PdfPort.Config
 ---@return nil
 function M._set_config(cfg)
@@ -57,6 +58,7 @@ local function resolve_engine()
   return nil
 end
 
+---Whether pandoc and an engine that writes PDF are there.
 ---@return boolean
 function M.available()
   return platform.has("pandoc") and resolve_engine() ~= nil
@@ -105,6 +107,7 @@ function M.page_args(layout)
   return { args = args, ignored = ignored, file = file }
 end
 
+---Start making the PDF; the result goes to `req.__callback`.
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)

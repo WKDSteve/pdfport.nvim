@@ -23,6 +23,7 @@ local M = {}
 ---@field error fun(msg: string): nil
 ---@field debug fun(msg: string, cfg: table): nil  Emits only when `cfg.debug` is truthy.
 
+---A notifier that puts `prefix` before each message.
 ---@param prefix string
 ---@return PdfPort.Notifier
 function M.create(prefix)

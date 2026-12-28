@@ -59,6 +59,7 @@ function M.resolved_browser()
   return resolve_browser()
 end
 
+---The program this producer starts, for the check of its arguments.
 ---@return string[]
 function M.programs()
   return { resolve_browser() }
@@ -77,11 +78,13 @@ function M.path_words(paths)
   return { paths[1], paths[2] and input_url_of(paths[2]) }
 end
 
+---Whether a Chromium browser was found.
 ---@return boolean
 function M.available()
   return resolve_browser() ~= nil
 end
 
+---Start making the PDF; the result goes to `req.__callback`.
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)

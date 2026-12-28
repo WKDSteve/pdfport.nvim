@@ -30,6 +30,7 @@ local M = {
   },
 }
 
+---Whether `weasyprint` is installed.
 ---@return boolean
 function M.available()
   return platform.has("weasyprint")
@@ -60,6 +61,7 @@ function M.page_args(layout)
   return { args = args, ignored = {}, file = file }
 end
 
+---Start making the PDF; the result goes to `req.__callback`.
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)

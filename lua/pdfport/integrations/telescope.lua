@@ -22,6 +22,7 @@
 
 local M = {}
 
+---A previewer that shows the text of a PDF.
 ---@param opts? { backend_id?: string, max_pages?: integer }
 ---@return table  Telescope previewer
 function M.previewer(opts)
@@ -74,6 +75,7 @@ function M.previewer(opts)
   })
 end
 
+---For telescope's `preview.filetype_hook`: a PDF is shown as its text, every other file as usual.
 ---@param filepath string
 ---@param bufnr integer
 ---@param _ table

@@ -24,12 +24,14 @@ local M = {
   },
 }
 
+---Whether the Python module is known to be installed; the first call only starts the check.
 ---@return boolean
 function M.available()
   -- Never blocks: an unprobed module counts as absent until the background probe answers.
   return platform.python_module_ready("docling")
 end
 
+---Read the text. A result comes back at once or later through `opts.__callback`, never both.
 ---@param path string
 ---@param opts PdfPort.InternalExtractOpts
 ---@return PdfPort.Result|nil

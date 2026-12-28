@@ -11,6 +11,7 @@
 
 local M = {}
 
+---Open every PDF of the Visual selection in a file tree.
 ---@param resolve_path fun(): string|nil  cursor-based path resolver (same fn the integration's normal-mode actions already use)
 ---@return nil
 function M.open_selected(resolve_path)

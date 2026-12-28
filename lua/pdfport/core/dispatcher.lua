@@ -14,6 +14,7 @@ local M = {}
 ---@type PdfPort.Config|nil
 local _config = nil
 
+---Take over the settings of `setup()`.
 ---@param config PdfPort.Config
 ---@return nil
 function M._set_config(config)
@@ -102,14 +103,6 @@ local function trace_dispatch(path, requested, backend_id, cache, t0, result)
   end)
 end
 
----Backend selection happens here before extraction.
----@see pdfport.core.resolver.resolve
----@param opts PdfPort.OpenOpts|PdfPort.InternalExtractOpts
----@param callback fun(result: PdfPort.Result): nil  Not called for the modes "system" and
----       "terminal" once their renderer is reached: there is nothing to extract.
----@param on_rendered? fun(ok: boolean, err: string|nil): nil  Called for those two modes
----       after the renderer ran (ok) or raised (not ok).
----@return nil
 ---@internal
 ---The third component of the extraction cache key (`path::backend::variant`),
 ---the one that says *which* extraction of that file this is.
@@ -162,6 +155,14 @@ function M._cache_variant(extract_opts, backend_id)
   return variant
 end
 
+---Backend selection happens here before extraction.
+---@see pdfport.core.resolver.resolve
+---@param opts PdfPort.OpenOpts|PdfPort.InternalExtractOpts
+---@param callback fun(result: PdfPort.Result): nil  Not called for the modes "system" and
+---       "terminal" once their renderer is reached: there is nothing to extract.
+---@param on_rendered? fun(ok: boolean, err: string|nil): nil  Called for those two modes
+---       after the renderer ran (ok) or raised (not ok).
+---@return nil
 function M.dispatch(opts, callback, on_rendered)
   assert(type(opts) == "table", "opts must be a table")
   -- Bound here rather than re-read at each use: `ExtractOpts.path` is optional
@@ -372,6 +373,7 @@ function M.dispatch(opts, callback, on_rendered)
   end)
 end
 
+---Extract a PDF and show the result in the wanted mode.
 ---@param opts PdfPort.OpenOpts
 ---@param on_error? fun(msg: string): nil  Called instead of notifying directly,
 ---       so the caller (the UI/binding layer) decides how to surface the

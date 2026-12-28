@@ -263,6 +263,7 @@ function M.setup(opts)
   cfg.setup(type(opts) == "table" and opts or nil)
 end
 
+---The settings in force: the defaults with those of `setup()` over them.
 ---@return PdfPort.Config
 function M.get()
   return cfg.get()

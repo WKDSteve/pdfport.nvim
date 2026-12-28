@@ -40,16 +40,19 @@ local function resolve_exe()
   return platform.first_available(EXE_CHAIN)
 end
 
+---The program this producer starts, for the check of its arguments.
 ---@return string[]
 function M.programs()
   return { resolve_exe() }
 end
 
+---Whether Ghostscript was found under one of its names.
 ---@return boolean
 function M.available()
   return resolve_exe() ~= nil
 end
 
+---The page settings as this program's arguments, and what it cannot do.
 ---@param layout PdfPort.PageLayout
 ---@return PdfPort.PageArgs
 function M.page_args(layout)
@@ -80,6 +83,7 @@ function M.page_args(layout)
   return { args = args, ignored = ignored }
 end
 
+---Start making the PDF; the result goes to `req.__callback`.
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)

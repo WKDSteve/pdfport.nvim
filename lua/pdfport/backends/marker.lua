@@ -25,11 +25,13 @@ local M = {
   },
 }
 
+---Whether `marker_single` is installed.
 ---@return boolean
 function M.available()
   return platform.has("marker_single")
 end
 
+---Read the text. A result comes back at once or later through `opts.__callback`, never both.
 ---@param path string
 ---@param opts PdfPort.InternalExtractOpts
 ---@return PdfPort.Result|nil

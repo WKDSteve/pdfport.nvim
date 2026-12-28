@@ -30,11 +30,13 @@ local M = {
   },
 }
 
+---Whether `img2pdf` is installed.
 ---@return boolean
 function M.available()
   return platform.has("img2pdf")
 end
 
+---The page settings as this program's arguments, and what it cannot do.
 ---@param layout PdfPort.PageLayout
 ---@return PdfPort.PageArgs
 function M.page_args(layout)
@@ -72,6 +74,7 @@ function M.page_args(layout)
   return { args = args, ignored = ignored }
 end
 
+---Start making the PDF; the result goes to `req.__callback`.
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)

@@ -62,6 +62,7 @@ function M.number(value)
   return text
 end
 
+---Read a paper size from the options.
 ---@param value any
 ---@return PdfPort.PageSize|nil
 ---@return string? reason
@@ -89,6 +90,7 @@ function M.page_size(value)
   return { width = width, height = height }
 end
 
+---Read a margin from the options.
 ---@param value any
 ---@return number|nil mm
 ---@return string? reason
@@ -100,6 +102,7 @@ function M.margin(value)
   return mm
 end
 
+---Read a resolution from the options.
 ---@param value any
 ---@return integer|nil dpi
 ---@return string? reason
@@ -110,6 +113,7 @@ function M.dpi(value)
   return value
 end
 
+---Read how a picture is to fill its page.
 ---@param value any
 ---@return "contain"|"fill"|"native"|nil fit
 ---@return string? reason

@@ -31,11 +31,13 @@ local M = {
   },
 }
 
+---Whether `qpdf` is installed.
 ---@return boolean
 function M.available()
   return platform.has("qpdf")
 end
 
+---Start making the PDF; the result goes to `req.__callback`.
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)

@@ -44,6 +44,7 @@ local M = {
 ---@type PdfPort.Config|nil
 local _config = nil
 
+---Take over the settings of `setup()`.
 ---@param config PdfPort.Config
 ---@return nil
 function M._set_config(config)
@@ -58,6 +59,7 @@ local function ai()
   return ok and mod or nil
 end
 
+---Whether ollama, pdftoppm, curl and ai.nvim are there.
 ---@return boolean
 function M.available()
   return platform.has("ollama")
@@ -160,6 +162,7 @@ local function query_ollama(ai_mod, attachment, prompt, model, host, timeout_ms,
   end)
 end
 
+---Read the text. A result comes back at once or later through `opts.__callback`, never both.
 ---@param path string
 ---@param opts PdfPort.InternalExtractOpts
 ---@return PdfPort.Result|nil

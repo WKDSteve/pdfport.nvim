@@ -41,6 +41,7 @@ local function is_pdf(path)
   return path:lower():match("%.pdf$") ~= nil
 end
 
+---The commands for neo-tree's `commands` option.
 ---@return table<string, fun(state: table): nil>
 function M.commands()
   return {
@@ -97,6 +98,7 @@ local COMMAND_NAMES = {
   open_batch = "pdfport_batch",
 }
 
+---The keys for those commands.
 ---@param opts? PdfPort.KeymapOpts
 ---@return table<string, string>  lhs -> command name, the shape of neo-tree's `window.mappings`
 function M.keymaps(opts)

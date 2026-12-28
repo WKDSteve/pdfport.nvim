@@ -7,6 +7,7 @@
 
 local M = {}
 
+---Read a page list like `1-3,5`: sorted, each page once.
 ---@param input string
 ---@return integer[]|nil  nil = no explicit selection (caller falls back to its own default)
 function M.parse(input)
@@ -46,6 +47,7 @@ function M.parse(input)
   return pages
 end
 
+---Ask for a page list.
 ---@param callback fun(pages: integer[]|nil): nil  called with nil if the prompt was left blank; not called
 ---if it was cancelled
 ---@return nil

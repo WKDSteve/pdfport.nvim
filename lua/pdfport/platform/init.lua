@@ -18,6 +18,7 @@ local notify = require("pdfport.util.notify").create("[pdfport.platform]")
 ---@type table<string, boolean>
 local _exe_cache = {}
 
+---The system Neovim runs on. WSL is "linux".
 ---@return "windows"|"macos"|"linux"|"unknown"
 function M.os()
   if lib_is_windows() then return "windows" end
@@ -26,6 +27,7 @@ function M.os()
   return "unknown"
 end
 
+---Whether Neovim runs inside WSL.
 ---@return boolean
 function M.is_wsl()
   return lib_is_wsl()
@@ -37,12 +39,14 @@ end
 -- it's still used below for has_python_module's "pymod:<module>" checks,
 -- a different kind of probe (spawns `python -c "import module"`).
 
+---Whether this program is on the PATH; the answer is remembered.
 ---@param exe string
 ---@return boolean
 function M.has(exe)
   return require("lib.nvim.core").has_exec(exe)
 end
 
+---The first of these programs that is on the PATH, or nil.
 ---@param executables string[]
 ---@return string|nil
 function M.first_available(executables)
@@ -54,6 +58,7 @@ local _python_cache = nil
 ---@type boolean
 local _python_resolved = false
 
+---The Python interpreter on the PATH, or nil; looked up once.
 ---@return string|nil
 function M.python()
   if _python_resolved then return _python_cache end
@@ -445,6 +450,7 @@ function M.best_terminal_renderer()
   return nil
 end
 
+---Forget what was found out about programs and Python modules in this session.
 function M.reset_cache()
   _exe_cache = {}
   _probe_generation = _probe_generation + 1

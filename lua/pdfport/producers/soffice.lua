@@ -76,6 +76,7 @@ function M.resolved_binary()
   return resolve_soffice()
 end
 
+---The program this producer starts, for the check of its arguments.
 ---@return string[]
 function M.programs()
   return { resolve_soffice() }
@@ -88,6 +89,7 @@ function M.path_words(paths)
   return vim.list_slice(paths, 2)
 end
 
+---Whether LibreOffice was found.
 ---@return boolean
 function M.available()
   return resolve_soffice() ~= nil
@@ -122,6 +124,7 @@ function M.page_args(layout, inputs)
   return { args = { word:format(FILTER[ext], layout.dpi) }, ignored = {} }
 end
 
+---Start making the PDF; the result goes to `req.__callback`.
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)

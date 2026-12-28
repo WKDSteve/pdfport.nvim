@@ -41,6 +41,7 @@ local M = {
 ---@type PdfPort.Config|nil
 local _config = nil
 
+---Take over the settings of `setup()`.
 ---@param config PdfPort.Config
 ---@return nil
 function M._set_config(config)
@@ -62,6 +63,7 @@ local function ai()
   return ok and mod or nil
 end
 
+---Whether curl, ai.nvim and an API key are there.
 ---@return boolean
 function M.available()
   return platform.has("curl") and ai() ~= nil and api_key() ~= nil
@@ -88,6 +90,7 @@ local DEFAULT_PROMPT = table.concat({
   "Do not add commentary or preamble.",
 }, " ")
 
+---Read the text. A result comes back at once or later through `opts.__callback`, never both.
 ---@param path string
 ---@param opts PdfPort.InternalExtractOpts
 ---@return PdfPort.Result|nil

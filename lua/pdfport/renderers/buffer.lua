@@ -99,6 +99,7 @@ local function ensure_editor_win()
   return 0
 end
 
+---Show the text in a buffer of its own; the same document gets its buffer back.
 ---@param result PdfPort.Result
 ---@param opts   PdfPort.OpenOpts
 ---@return nil

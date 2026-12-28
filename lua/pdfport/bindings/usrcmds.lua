@@ -213,6 +213,7 @@ local function merge_asking(pdfport, inputs, output, force)
   )
 end
 
+---Register `:PdfPort` and its subcommands.
 ---@param pdfport table  the pdfport public API module (for M.open())
 ---@return nil
 function M.register(pdfport)

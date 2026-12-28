@@ -61,6 +61,7 @@ end
 -- Setup
 -- #############################################################################
 
+---Set pdfport up: check and merge the options, register backends, producers, renderers and `:PdfPort`.
 ---@param user_config? PdfPort.Config
 ---@return nil
 function M.setup(user_config)
@@ -126,6 +127,7 @@ end
 -- Public API
 -- #############################################################################
 
+---Open a PDF as `opts` says: which mode, which backend, which pages.
 ---@param opts PdfPort.OpenOpts
 ---@param on_error? fun(msg: string): nil  Defaults to this plugin's own
 ---       notifier, so existing callers (integrations, the picker) keep seeing
@@ -175,6 +177,7 @@ function M.pick_open(path, opts)
   require("pdfport.util.picker").open_via_picker(path, opts)
 end
 
+---Read the text of a PDF without showing it; the result goes to `opts.__callback`.
 ---@param opts PdfPort.InternalExtractOpts
 ---@return nil
 function M.extract(opts)
@@ -262,6 +265,7 @@ end
 -- Creation ("write") API — the reverse of open/extract
 -- #############################################################################
 
+---Make a PDF from files, a text or a buffer.
 ---@param opts PdfPort.CreateOpts|table  # exactly one of inputs/text/bufnr
 ---@return nil
 function M.create(opts)
@@ -287,6 +291,7 @@ function M.create(opts)
   require("pdfport.core.composer").create(opts, callback)
 end
 
+---Whether some installed producer can make a PDF from this kind of input.
 ---@param kind PdfPort.InputKind
 ---@return boolean
 function M.can_create(kind)
@@ -328,47 +333,56 @@ function M.merge(opts)
   require("pdfport.core.composer").create(create_opts, callback)
 end
 
+---Add a producer of your own, or replace a built-in one with the same id.
 ---@param producer PdfPort.Producer
 ---@return nil
 function M.register_producer(producer)
   require("pdfport.core.registry").register_producer(producer)
 end
 
+---The integration for neo-tree.
 ---@return table  Module with commands() and keymaps()
 function M.neotree()
   return require("pdfport.integrations.neotree")
 end
 
+---The integration for nvim-tree.
 ---@return table  Module with setup_nvim_tree()
 function M.nvim_tree()
   return require("pdfport.integrations.nvim_tree")
 end
 
+---The integration for netrw.
 ---@return table  Module with setup()
 function M.netrw()
   return require("pdfport.integrations.netrw")
 end
 
+---The integration for oil.nvim.
 ---@return table  Module with setup()
 function M.oil()
   return require("pdfport.integrations.oil")
 end
 
+---What works in every file tree: the PDF under the cursor, and opening it.
 ---@return table  Unified integration (open_current, current_pdf_path)
 function M.integrations()
   return require("pdfport.integrations")
 end
 
+---The integration for telescope.nvim.
 ---@return table  Module with previewer() and filetype_hook
 function M.telescope()
   return require("pdfport.integrations.telescope")
 end
 
+---The integration for fzf-lua.
 ---@return table  Module with preview_fn()
 function M.fzf()
   return require("pdfport.integrations.fzf")
 end
 
+---Add an extraction backend of your own, or replace a built-in one with the same id.
 ---@param backend PdfPort.Backend
 ---@return nil
 function M.register_backend(backend)
@@ -379,6 +393,7 @@ end
 -- User commands
 -- #############################################################################
 
+---Register `:PdfPort` (called by `setup()`).
 ---@return nil
 function M._register_commands()
   require("pdfport.bindings.usrcmds").register(M)

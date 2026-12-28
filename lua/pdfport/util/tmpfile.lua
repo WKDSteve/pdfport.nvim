@@ -35,6 +35,7 @@ local function tmp_path(kind)
   return tmp_dir() .. "/" .. name
 end
 
+---Write a text to a temporary file with the extension its kind needs.
 ---@param content string
 ---@param kind PdfPort.InputKind
 ---@return string path
@@ -44,6 +45,7 @@ function M.write_text(content, kind)
   return path
 end
 
+---Write the lines of a buffer to a temporary file, saved or not.
 ---@param bufnr integer
 ---@param kind PdfPort.InputKind
 ---@return string path
@@ -64,6 +66,7 @@ function M.write_page_file(content, ext)
   return path
 end
 
+---Delete a temporary file, on the next turn of the main loop.
 ---@param path string
 ---@return nil
 function M.cleanup(path)

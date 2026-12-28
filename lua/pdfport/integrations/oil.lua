@@ -34,6 +34,7 @@ local function current_node_path()
   return dir .. entry.name
 end
 
+---Bind the pdfport keys in every oil buffer.
 ---@param opts? PdfPort.KeymapOpts
 ---@return nil
 function M.setup(opts)

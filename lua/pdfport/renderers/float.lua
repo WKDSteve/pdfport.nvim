@@ -12,6 +12,7 @@ local make_scratch = require("lib.nvim.window.make_scratch")
 
 local M = {}
 
+---Show the text in a floating window.
 ---@param result PdfPort.Result
 ---@param opts PdfPort.OpenOpts
 ---@return nil

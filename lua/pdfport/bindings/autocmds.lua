@@ -10,6 +10,7 @@ local autocmd = require("lib.nvim.bindings.autocmd")
 
 local M = {}
 
+---Run `callback` for every buffer that gets this filetype.
 ---@param pattern string                        vim FileType pattern, e.g. "netrw", "oil", "NvimTree"
 ---@param augroup_name string                    unique augroup name (cleared on each call)
 ---@param callback fun(buf: integer): nil        invoked with the entered buffer number
@@ -23,14 +24,14 @@ function M.on_filetype(pattern, augroup_name, callback)
   })
 end
 
----@brief Removes the BufReadCmd of an earlier setup(), if there is one.
+---Removes the BufReadCmd of an earlier setup(), if there is one.
 ---@return nil
 function M.unregister_bufreadcmd()
   -- Errors when the group was never made: then there is nothing to remove.
   pcall(vim.api.nvim_clear_autocmds, { group = "pdfport_bufreadcmd" })
 end
 
----@brief Optional, opt-in via config.auto_open_on_read: intercepts a direct
+---Optional, opt-in via config.auto_open_on_read: intercepts a direct
 ---`:e file.pdf` and invokes the mode picker instead of loading the raw PDF
 ---bytes into a buffer. Idempotent like M.on_filetype (own augroup, cleared
 ---on each call).

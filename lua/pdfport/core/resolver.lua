@@ -12,6 +12,7 @@ local M = {}
 ---@type PdfPort.Config|nil
 local _config = nil
 
+---Take over the settings of `setup()`.
 ---@param config PdfPort.Config
 ---@return nil
 function M._set_config(config)
@@ -59,6 +60,7 @@ function M.chain(requested)
   return build_chain(requested)
 end
 
+---The first backend of the chain that is available and may be given this path.
 ---@param requested PdfPort.BackendId|"auto"|nil
 ---@param path? string  The PDF: a backend whose program must not get this path is passed over
 ---@return PdfPort.Backend|nil backend
@@ -81,6 +83,7 @@ function M.resolve(requested, path)
       .. table.concat(refused)
 end
 
+---Every backend of the automatic chain that is available, in the order of the chain.
 ---@return PdfPort.Backend[]
 function M.available_backends()
   local chain = build_chain("auto")

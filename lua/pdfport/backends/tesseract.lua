@@ -41,12 +41,14 @@ local function images_ocr()
   return ok_found and found == true and mod or nil
 end
 
+---Whether tesseract and pdftoppm are there.
 ---@return boolean
 function M.available()
   -- images.nvim also finds a tesseract that is installed but not on PATH.
   return (images_ocr() ~= nil or platform.has("tesseract")) and platform.has("pdftoppm")
 end
 
+---Read the text. A result comes back at once or later through `opts.__callback`, never both.
 ---@param path string
 ---@param opts PdfPort.InternalExtractOpts
 ---@return PdfPort.Result|nil

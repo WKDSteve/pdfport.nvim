@@ -60,6 +60,7 @@ M.cmd_open_terminal = actions.open_terminal.rhs
 ---@return nil
 M.cmd_open_batch = actions.open_batch.rhs
 
+---Bind the pdfport keys in every nvim-tree buffer; nothing without nvim-tree.
 ---@param opts? PdfPort.KeymapOpts
 ---@return nil
 function M.setup(opts)

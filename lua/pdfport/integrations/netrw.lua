@@ -58,6 +58,7 @@ local function current_node_path()
   return dir .. sep .. file
 end
 
+---Bind the pdfport keys in every netrw buffer.
 ---@param opts? PdfPort.KeymapOpts
 ---@return nil
 function M.setup(opts)

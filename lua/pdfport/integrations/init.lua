@@ -14,11 +14,13 @@ local M = {}
 
 local notify = require("pdfport.util.notify").create("[pdfport.integrations]")
 
+---The path under the cursor of the file tree in the current window.
 ---@return string|nil pdf_path  nil when the cursor is not on a PDF
 function M.current_pdf_path()
   return require("lib.nvim.explorer").current_path()
 end
 
+---Open the PDF under the cursor of the file tree; says so when there is none.
 ---@param opts? PdfPort.OpenOpts  optional extra opts (mode, split, backend_id…)
 ---@return nil
 function M.open_current(opts)

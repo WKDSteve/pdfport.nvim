@@ -30,11 +30,13 @@ local M = {
   },
 }
 
+---Whether `pdftk` is installed.
 ---@return boolean
 function M.available()
   return platform.has("pdftk")
 end
 
+---Start making the PDF; the result goes to `req.__callback`.
 ---@param req PdfPort.InternalCreateOpts
 ---@return PdfPort.CreateResult|nil
 function M.create(req)

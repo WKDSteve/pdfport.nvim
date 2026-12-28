@@ -24,6 +24,7 @@ local M = {
   },
 }
 
+---Whether `pdftotext` is installed.
 ---@return boolean
 function M.available()
   return platform.has("pdftotext")
@@ -73,6 +74,7 @@ local function keep_pages(text, first, wanted)
   return table.concat(kept)
 end
 
+---Read the text. A result comes back at once or later through `opts.__callback`, never both.
 ---@param path string
 ---@param opts PdfPort.InternalExtractOpts
 ---@return PdfPort.Result|nil

@@ -43,56 +43,66 @@ end
 local backends = entries("backend", "extract")
 local producers = entries("producer", "create")
 
+---Add a backend. One with the same id is replaced and keeps its place in the order.
 ---@param backend PdfPort.Backend
 ---@return nil
 function M.register_backend(backend)
   backends.register(backend)
 end
 
+---The backend with this id, or nil.
 ---@param id PdfPort.BackendId
 ---@return PdfPort.Backend|nil
 function M.get_backend(id)
   return backends.get(id)
 end
 
+---All backends, in the order they were first registered.
 ---@return PdfPort.Backend[]
 function M.all_backends()
   return backends.all()
 end
 
+---The ids of all backends, in the same order.
 ---@return PdfPort.BackendId[]
 function M.backend_ids()
   return backends.ids()
 end
 
+---Whether a backend with this id is registered.
 ---@param id PdfPort.BackendId
 ---@return boolean
 function M.has_backend(id)
   return backends.has(id)
 end
 
+---Add a producer. One with the same id is replaced and keeps its place in the order.
 ---@param producer PdfPort.Producer
 ---@return nil
 function M.register_producer(producer)
   producers.register(producer)
 end
 
+---The producer with this id, or nil.
 ---@param id PdfPort.ProducerId
 ---@return PdfPort.Producer|nil
 function M.get_producer(id)
   return producers.get(id)
 end
 
+---All producers, in the order they were first registered.
 ---@return PdfPort.Producer[]
 function M.all_producers()
   return producers.all()
 end
 
+---The ids of all producers, in the same order.
 ---@return PdfPort.ProducerId[]
 function M.producer_ids()
   return producers.ids()
 end
 
+---Whether a producer with this id is registered.
 ---@param id PdfPort.ProducerId
 ---@return boolean
 function M.has_producer(id)
@@ -106,6 +116,7 @@ end
 ---@type table<PdfPort.RendererMode, fun(result: PdfPort.Result, opts: PdfPort.RenderOpts): nil>
 local _renderers = {}
 
+---Set the function that shows a result in this mode.
 ---@param mode PdfPort.RendererMode
 ---@param fn fun(result: PdfPort.Result, opts: PdfPort.RenderOpts): nil
 ---@return nil
@@ -115,12 +126,14 @@ function M.register_renderer(mode, fn)
   _renderers[mode] = fn
 end
 
+---The function that shows a result in this mode, or nil.
 ---@param mode PdfPort.RendererMode
 ---@return (fun(result: PdfPort.Result, opts: PdfPort.RenderOpts): nil)|nil
 function M.get_renderer(mode)
   return _renderers[mode]
 end
 
+---The modes that have a renderer, in no particular order.
 ---@return PdfPort.RendererMode[]
 function M.renderer_modes()
   local modes = {}
@@ -130,6 +143,7 @@ function M.renderer_modes()
   return modes
 end
 
+---The registries as lines of text: what is registered, and what of it is available here.
 ---@return string[]
 function M.diagnostics()
   local lines = { "pdfport registry diagnostics", "" }

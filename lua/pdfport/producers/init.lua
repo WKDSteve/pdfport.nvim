@@ -75,6 +75,7 @@ local function make_lazy_producer(entry, cfg)
   })
 end
 
+---Register all built-in producers; none of their modules is loaded yet.
 ---@param cfg? PdfPort.Config
 ---@return nil
 function M.load_all(cfg)
@@ -83,6 +84,7 @@ function M.load_all(cfg)
   end
 end
 
+---Load a module that returns a producer, and register it.
 ---@param module_path string
 ---@return boolean ok
 ---@return string|nil error_msg
