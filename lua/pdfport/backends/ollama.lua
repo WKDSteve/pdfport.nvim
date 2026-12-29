@@ -23,6 +23,7 @@
 --- Requires: ai.nvim, ollama daemon running, pdftoppm, curl.
 
 local platform = require("pdfport.platform")
+local start_argv = require("pdfport.util.start_argv")
 local spawn_env = require("pdfport.util.spawn_env")
 
 --- See the note on `Backend` in `@types/init.lua`: declared as a class so
@@ -112,13 +113,13 @@ local function rasterize(pdf_path, page, timeout_ms, cb)
   end
 
   if not vim.system then
-    vim.fn.system(cmd)
+    vim.fn.system(start_argv(cmd))
     done()
     return
   end
 
   -- `timeout` makes vim.system kill the child and report exit code 124.
-  vim.system(cmd, spawn_env.opts({ timeout = timeout_ms }), function(res)
+  vim.system(start_argv(cmd), spawn_env.opts({ timeout = timeout_ms }), function(res)
     -- vim.system callbacks run off the main loop; filereadable and everything
     -- the caller does next need the main loop.
     vim.schedule(function()
@@ -336,11 +337,11 @@ function M.extract(path, opts)
       end
 
       if not vim.system then
-        with_text(vim.fn.system(pdftotext_argv))
+        with_text(vim.fn.system(start_argv(pdftotext_argv)))
       else
         local started, start_err = pcall(
           vim.system,
-          pdftotext_argv,
+          start_argv(pdftotext_argv),
           spawn_env.opts({ text = true, timeout = opts.timeout_ms or 30000 }),
           function(res)
             -- Off the main loop here; query_ollama and the result handling below

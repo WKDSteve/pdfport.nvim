@@ -199,7 +199,7 @@ local function check_backends()
     -- short JSON list, so 1 MiB is generous, not a real constraint on it.
     local ok_cfg, health_config = pcall(require, "pdfport.config")
     local host = (ok_cfg and health_config.get().ollama_host) or "http://localhost:11434"
-    local out = vim.fn.system({
+    local out = vim.fn.system(require("pdfport.util.start_argv")({
       "curl",
       "-s",
       "-w",
@@ -211,7 +211,7 @@ local function check_backends()
       "--max-filesize",
       "1048576",
       host .. "/api/tags",
-    })
+    }))
     local code = out and out:match("(%d%d%d)%s*$")
     if code == "200" then
       h_ok("ollama daemon running on " .. host)

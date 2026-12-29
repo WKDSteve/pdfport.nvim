@@ -298,6 +298,10 @@ return function(H)
           ["pdfport.util.notify"] = H.UNLOAD,
           ["pdfport.platform"] = H.fake_platform(present),
           ["pdfport.renderers.terminal"] = H.UNLOAD,
+          -- where the program is found is planted_program_spec's matter
+          ["pdfport.util.start_argv"] = function(argv)
+            return argv
+          end,
         }, function()
           fn(require("pdfport.renderers.terminal"), state)
         end)

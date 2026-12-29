@@ -321,7 +321,9 @@ function M.has_python_module(module)
     return false
   end
   local ok, res = pcall(function()
-    return vim.system(argv, { timeout = PROBE_TIMEOUT_MS }):wait()
+    return vim
+      .system(require("pdfport.util.start_argv")(argv), { timeout = PROBE_TIMEOUT_MS })
+      :wait()
   end)
   local result = ok and probe_ok(res)
   if ok then probe_record(module, res) end
@@ -387,12 +389,17 @@ function M.probe_python_module(module, on_done)
     end
   end
 
-  local started = pcall(vim.system, argv, { timeout = PROBE_TIMEOUT_MS }, function(res)
-    vim.schedule(function()
-      if generation == _probe_generation then probe_record(module, res) end
-      finish(probe_ok(res))
-    end)
-  end)
+  local started = pcall(
+    vim.system,
+    require("pdfport.util.start_argv")(argv),
+    { timeout = PROBE_TIMEOUT_MS },
+    function(res)
+      vim.schedule(function()
+        if generation == _probe_generation then probe_record(module, res) end
+        finish(probe_ok(res))
+      end)
+    end
+  )
   if not started then finish(false) end
 end
 

@@ -24,12 +24,17 @@ function M.count(path, callback)
   local argv = require("pdfport.platform").argv({ "pdfinfo", path })
   local started = argv
     and pcall(function()
-      vim.system(argv, spawn_env.opts({ text = true, timeout = TIMEOUT_MS }), function(res)
-        local pages = res.code == 0 and tonumber((res.stdout or ""):match("Pages:%s*(%d+)")) or nil
-        vim.schedule(function()
-          callback(pages)
-        end)
-      end)
+      vim.system(
+        require("pdfport.util.start_argv")(argv),
+        spawn_env.opts({ text = true, timeout = TIMEOUT_MS }),
+        function(res)
+          local pages = res.code == 0 and tonumber((res.stdout or ""):match("Pages:%s*(%d+)"))
+            or nil
+          vim.schedule(function()
+            callback(pages)
+          end)
+        end
+      )
     end)
   if not started then vim.schedule(function()
     callback(nil)

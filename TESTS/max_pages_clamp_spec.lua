@@ -5,7 +5,7 @@ return function(H)
   local system = vim.system
   -- pdfinfo: a two-page document; pdftotext: the text of the page asked for.
   local function fake_system(argv, _, on_exit)
-    if argv[1] == "pdfinfo" then
+    if argv[1]:find("pdfinfo", 1, true) then
       on_exit({ code = 0, stdout = "Pages:          2\n" })
     elseif tonumber(argv[3]) <= 2 then
       on_exit({ code = 0, stdout = "text " .. argv[3] })

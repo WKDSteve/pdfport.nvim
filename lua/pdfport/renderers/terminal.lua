@@ -94,6 +94,7 @@ local function run_in_terminal(argv, png_path, asked)
   local function start()
     local line, refusal = platform.argv(argv)
     if not line then error(refusal, 0) end
+    line = require("pdfport.util.start_argv")(line)
     if vim.fn.has("nvim-0.11") == 1 then
       opts.term = true
       return vim.fn.jobstart(line, opts)
