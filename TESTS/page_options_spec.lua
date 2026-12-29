@@ -100,7 +100,9 @@ return function(H)
         end,
         create = function(req)
           runs[#runs + 1] = req
-          vim.fn.writefile({ "pdf " .. #runs }, req.output)
+          -- every run writes a longer file: the composer tells a write of this run from the file of the one before by
+          -- size, inode and mtime, and two quick rewrites of one size can carry the same mtime
+          vim.fn.writefile({ "pdf " .. string.rep("#", #runs) }, req.output)
           req.__callback({ status = "ok", path = req.output, producer = id })
         end,
       })
