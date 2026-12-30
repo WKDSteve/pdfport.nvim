@@ -246,7 +246,15 @@ return function(H)
     state = with_verb(function()
       run("text")
     end)
-    H.eq(state.opened[1].opts.path, pdf, "with no argument the path under the cursor is used")
+    -- (Neovim 0.13 on Windows: `tempname()` and a buffer name have `/`, `expand()` has `\`)
+    local function norm(path)
+      return path and vim.fs.normalize(path, { expand_env = false })
+    end
+    H.eq(
+      norm(state.opened[1].opts.path),
+      norm(pdf),
+      "with no argument the path under the cursor is used"
+    )
 
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "" })
     -- Canonical, because that is what comes back: Neovim resolves a buffer
@@ -259,7 +267,11 @@ return function(H)
     state = with_verb(function()
       run("text")
     end)
-    H.eq(state.opened[1].opts.path, named, "falling back to the current buffer's own name")
+    H.eq(
+      norm(state.opened[1].opts.path),
+      norm(named),
+      "falling back to the current buffer's own name"
+    )
 
     local anon = vim.api.nvim_create_buf(false, true)
     vim.api.nvim_buf_set_lines(anon, 0, -1, false, { "" })
