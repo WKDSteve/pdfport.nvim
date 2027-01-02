@@ -1,7 +1,7 @@
 -- Feature sheet: `:PdfPort merge <out.pdf> <a.pdf> <b.pdf>` joins PDFs through qpdf; with a chain of the user's
 -- own (`create_chain.pdf`) through pdftk, then Ghostscript. The three are recording stand-ins (no conversion
 -- in a sheet), on Windows `.cmd` files that have to run all the same; none writes a PDF, which pdfport reports.
--- Once by hand: a real merge (manual below).
+-- The real merge is merge-real.sheet.lua.
 local S = 'dofile(vim.fn.getcwd() .. "/TESTS/support/sheet.lua")'
 return {
   id = "pdfport.merge",
@@ -49,5 +49,4 @@ return {
     { wait = [[_G.sheet.asked("gs")]], timeout = 10000, note = "Ghostscript (gs) was started" },
   },
   judge = {},
-  manual = { "with qpdf installed: :PdfPort merge writes one PDF with the pages of both, in order" },
 }

@@ -146,6 +146,22 @@ local function dirs_of(names)
   return out
 end
 
+---Where the plugin `name` (not a dependency of the suite) is on this machine: `.deps/`, beside this repository, or
+---where lazy.nvim installed it (the child's own stdpath is a sandbox).
+---@param name string
+---@return string|nil
+function S.plugin_dir(name)
+  local cwd = vim.fs.normalize(vim.fn.getcwd())
+  local data = vim.env.LOCALAPPDATA and (vim.env.LOCALAPPDATA .. "/nvim-data")
+    or "~/.local/share/nvim"
+  for _, dir in ipairs({ cwd .. "/.deps", vim.fs.dirname(cwd), vim.fn.expand(data) .. "/lazy" }) do
+    if vim.fn.isdirectory(dir .. "/" .. name .. "/lua") == 1 then
+      return vim.fs.normalize(dir .. "/" .. name)
+    end
+  end
+  return nil
+end
+
 ---Stand-ins for `programs` (`{ name = { stdout = ..., exit_code = ... } }`), first on a PATH that holds only
 ---them and the folders of poppler (and on Windows the system folder, for cmd.exe). There a stand-in is a `.cmd`, and
 ---pdfport starts it by the path the lookup gives (`platform.program`), the first on the PATH. A browser or LibreOffice of lib.nvim.deps' install paths is never
