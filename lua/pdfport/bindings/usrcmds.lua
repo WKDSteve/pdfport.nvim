@@ -24,7 +24,7 @@ local M = {}
 ---@return string
 local function cursor_file()
   local ok, cfile = pcall(vim.fn.expand, "<cfile>")
-  return ok and cfile or ""
+  return ok and cfile --[[@as string]] or ""
 end
 
 ---@internal

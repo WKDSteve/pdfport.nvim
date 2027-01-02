@@ -152,7 +152,7 @@ function M.diagnostics()
     lines[#lines + 1] = "  (none registered)"
   else
     for i, id in ipairs(backends.ids()) do
-      local b = backends.get(id)
+      local b = backends.get(id) --[[@as PdfPort.Backend]]
       local ok, avail = pcall(b.available)
       local status = (ok and avail) and "available" or "unavailable"
       lines[#lines + 1] = string.format("  [%d] %-16s  %s", i, id, status)
@@ -164,7 +164,7 @@ function M.diagnostics()
     lines[#lines + 1] = "  (none registered)"
   else
     for i, id in ipairs(producers.ids()) do
-      local p = producers.get(id)
+      local p = producers.get(id) --[[@as PdfPort.Producer]]
       local ok, avail = pcall(p.available)
       local status = (ok and avail) and "available" or "unavailable"
       lines[#lines + 1] = string.format("  [%d] %-16s  %s", i, id, status)
