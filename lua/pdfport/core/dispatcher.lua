@@ -248,7 +248,7 @@ function M.dispatch(opts, callback, on_rendered)
     -- The terminal renderer reads terminal_tool, terminal_dpi and
     -- terminal_size_ratio from its opts, so the configured render_opts go in
     -- under the per-call ones, as they do for the text renderers.
-    local term_opts = vim.tbl_deep_extend("force", (_config and _config.render_opts) or {}, opts)
+    local term_opts = vim.tbl_deep_extend("force", (_config and _config.render_opts) or {}, opts) --[[@as table]]
     vim.schedule(function()
       render_direct("terminal", term_renderer, {
         status = "ok",
@@ -407,8 +407,9 @@ function M.open(opts, on_error, on_done)
 
   -- Where the text was asked for: the extraction answers later, and by then the user may have gone on.
   -- A float (a picker, a floating tree) closes itself, so it says nothing about that.
+  ---@type PdfPort.Asked|nil
   local asked = require("pdfport.renderers._window").asked_here()
-  if vim.api.nvim_win_get_config(asked.win).relative ~= "" then asked = nil end
+  if vim.api.nvim_win_get_config((asked --[[@as PdfPort.Asked]]).win).relative ~= "" then asked = nil end
 
   M.dispatch(opts, function(result)
     if result.status == "error" then
@@ -436,7 +437,7 @@ function M.open(opts, on_error, on_done)
       return
     end
 
-    local render_opts = vim.tbl_deep_extend("force", cfg_render, opts)
+    local render_opts = vim.tbl_deep_extend("force", cfg_render, opts) --[[@as PdfPort.OpenOpts]]
     render_opts._asked = asked
     local ok, err = pcall(renderer, result, render_opts)
     if not ok then

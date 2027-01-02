@@ -137,7 +137,7 @@ end
 ---`AI_OLLAMA_HOST` env var, so pdfport's `opts.ollama_host` config option
 ---keeps working without touching the user's environment.
 ---@param ai_mod table
----@param attachment Ai.Attachment|nil page image, or nil for the text route
+---@param attachment table|nil page image (an ai.nvim `Ai.Attachment`), or nil for the text route
 ---@param prompt string
 ---@param model string
 ---@param host string

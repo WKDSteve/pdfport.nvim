@@ -164,7 +164,7 @@ local describe_unknown = require("lib.lua.config.schema").describe_unknown
 ---`true` means "do not check what is inside", never "any type at all".
 ---@param opts table
 ---@param known table<string, PdfPort.Config.KnownSpec>
----@param spec_defaults table  the default value at this same path, for the `true`-spec table check
+---@param spec_defaults table|nil  the default value at this same path, for the `true`-spec table check
 ---@param prefix string  dotted path so far (e.g. `"render_opts."`, or `""` at the top)
 ---@return table clean  the accepted subset, nested option tables copied
 ---@return string[] issues
